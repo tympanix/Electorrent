@@ -17,6 +17,7 @@ import path from 'path'
 import yargs from 'yargs'
 
 import { isExternalUrl } from '@main/lib/external-url'
+import { launchArgToPath } from '@main/lib/launch-args'
 import startup, { configureSystemStartup, shouldStartInBackground } from '@main/lib/startup'
 import type { PendingTorrentUploadLink } from '@shared/ipc-contract'
 
@@ -391,7 +392,10 @@ async function bootstrap() {
     }
 
     function getTorrentFilePaths(args: string[]): string[] {
-        return args.filter(isTorrentFilePath)
+        return args
+            .filter(isTorrentFilePath)
+            .map(launchArgToPath)
+            .filter((filePath): filePath is string => filePath !== null)
     }
 
     function queuePendingLaunchArgs(args: string[]) {
