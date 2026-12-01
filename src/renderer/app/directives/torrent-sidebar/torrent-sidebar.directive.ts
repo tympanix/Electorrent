@@ -31,6 +31,7 @@ export class TorrentSidebarController {
     onStatus?: (locals: { status: string }) => void;
     onLabel?: (locals: { label?: string }) => void;
     onTracker?: (locals: { tracker?: string }) => void;
+    onAdd?: () => void;
 
     static $inject = ["settingsService", "notificationService"];
 
@@ -70,6 +71,8 @@ export class TorrentSidebarController {
         this.onTracker?.({ tracker });
     }
 
+    addTorrent() { this.onAdd?.(); }
+
     numInStatus(status: string) {
         return this.counts?.[status] ?? 0;
     }
@@ -87,6 +90,7 @@ export class TorrentSidebarDirective implements IDirective {
         onStatus: "&",
         onLabel: "&",
         onTracker: "&",
+        onAdd: "&",
     };
     bindToController = true;
     controller = TorrentSidebarController;

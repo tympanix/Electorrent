@@ -13,16 +13,16 @@
                         <div class="header">
                             <i class="red exclamation triangle icon" ng-if="!server.isClientKnown()" title="{{server.getClientWarning()}}"></i>
                             <i class="torrent icon" ng-if="server.isClientKnown()" ng-class="server.getIcon()"></i>
-                            {{server.getName()}}
+                            {{server.name || server.getName()}}
                         </div>
                         <div class="meta">
                             {{server.getNameAtAddress()}}
                         </div>
                     </div>
-                    <div class="ui bottom attached green button" ng-click="connectToServer({ server: server })">
+                    <button type="button" class="ui bottom attached green button" aria-label="Connect to {{server.getDisplayName()}}" ng-click="connectToServer({ server: server })">
                         Connect
                         <i class="icon right arrow"></i>
-                    </div>
+                    </button>
                 </div>
             </div>
         </div>

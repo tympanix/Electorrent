@@ -1,9 +1,20 @@
-<div id="page-torrents" class="wrapper" ng-class="{ 'is-sidebar-collapsed': settings.ui.sidebarCollapsed }">
+<div id="page-torrents" class="wrapper" ng-class="{ 'is-sidebar-collapsed': settings.ui.sidebarCollapsed, 'dh-stats-above': $root.deckLayout.stats === 'above', 'dh-details-right': $root.deckLayout.details === 'right' }">
     <div ng-if="connectionLost" class="popup animated">
         <div class="content">
             <h2 class="ui center aligned icon header">
                 <i class="plug icon"></i>
                 Connection Lost!
+            </h2>
+        </div>
+    </div>
+    <div ng-if="showDragAndDrop" class="popup animated">
+        <div class="content">
+            <h2 class="ui center aligned icon header">
+                <i class="add circle icon"></i>
+                Upload Torrent Files
+                <div class="sub header" ng-if="!settings.alwaysPromptUploadOptions && supportsUploadOptions()">
+                    Hold down <div class="ui label">{{ uploadAdvancedOptionsKey }}</div> key for advanced options
+                </div>
             </h2>
         </div>
     </div>
@@ -16,118 +27,316 @@
         trackers="trackers"
         on-status="filterByStatus(status)"
         on-label="filterByLabel(label)"
-        on-tracker="filterByTracker(tracker)">
+        on-tracker="filterByTracker(tracker)"
+        on-add="openTorrentFiles()">
     </torrent-sidebar>
 
-    <div class="main-panel">
-        <div class="action header">
-            <div class="actions left">
-                <div
-                    id="torrent-action-header"
-                    action-header
-                    actions="$btclient.actionHeader"
-                    labels="labels"
-                    enabled="noneSelected()"
-                    click="doAction"
-                ></div>
+    <div class="main-panel" ng-style="{'--deck-content-scale': (settings.ui.contentScale || 80) / 100}">
+        <section class="deck-overview" aria-label="Torrent overview">
+            <forest-artwork ng-if="$root.deckTheme === 'forest'" kind="masthead">
+                <div class="forest-feature" ng-if="forestFeatured">
+                    <span class="forest-feature-label">{{ connectionLost ? 'Last synced transfer' : (forestFeatured.isStatusDownloading() ? 'Downloading now' : 'Recently added') }}</span>
+                    <h2><button type="button" ng-click="openTorrentDetails(forestFeatured)" title="{{ forestFeatured.name }}">{{ forestFeatured.name }}</button></h2>
+                    <div class="forest-feature-progress" ng-if="forestFeatured.percent >= 0">
+                        <progress ng-attr-value="{{ forestFeatured.percent / 10 }}" max="100" aria-label="Transfer progress"></progress>
+                        <span>{{ forestFeatured.percent / 10 | number:1 }}% complete</span>
+                    </div>
+                </div>
+            </forest-artwork>
+            <header class="sports-masthead sports-facts-masthead sports-lettering-{{$root.deckClub.lettering}}"
+                ng-if="$root.deckClub" ng-class="{'mets-masthead': $root.deckClub.id === 'mets', 'yankees-masthead': $root.deckClub.id === 'yankees'}"
+                aria-label="{{$root.deckClub.name}} heritage">
+                <div class="sports-venue-art" aria-hidden="true">
+                    <img ng-src="deck-assets/sports/{{$root.deckClub.id}}-stadium-optimized.webp" alt="">
+                </div>
+                <div class="sports-masthead-title">
+                    <div class="sports-name-lockup">
+                        <span>{{$root.deckClub.city}} · Est. {{$root.deckClub.established}}</span>
+                        <strong>{{$root.deckClub.short}}</strong>
+                    </div>
+                </div>
+                <div class="sports-facts">
+                    <div class="sports-venue"><strong>{{$root.deckClub.venue}}</strong><span>Opened {{$root.deckClub.opened}}</span></div>
+                    <div class="sports-title-banner"><strong>{{$root.deckClub.titles}}</strong><small>{{$root.deckClub.championshipLabel}}<br>{{$root.deckClub.titles === 1 ? 'CHAMPIONSHIP' : 'CHAMPIONSHIPS'}}</small></div>
+                </div>
+                <svg class="sports-motif" ng-if="$root.deckClub.id !== 'mets' &amp;&amp; $root.deckClub.id !== 'yankees'" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path ng-attr-d="{{$root.deckClub.motif}}"></path>
+                </svg>
+                <svg ng-if="$root.deckClub.id === 'mets'" class="mets-skyline" viewBox="0 0 360 100" fill="currentColor" aria-hidden="true"><path d="M0 100V82h18V54h17v28h10V35h22v47h13V58h18v24h12V20h25v62h12V43h21v39h14V9h20v73h12V50h25v32h12V32h17v50h13V64h19v18h12V48h24v34h12V72h18v28Z"/><path d="M119 20V8h5v12M189 9V0h5v9"/><path d="M0 90Q180 25 360 90" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+                <div ng-if="$root.deckClub.id === 'yankees'" class="yankees-masthead-art"><svg class="yankees-stadium-lines" viewBox="0 0 420 110" fill="none" aria-hidden="true">
+    <path d="M12 102V57h20v45m12 0V36h18v66m14 0V19h22v83m15 0V44h21v58m15 0V30h20v72m15 0V12h25v90m16 0V34h20v68m14 0V20h22v82m15 0V46h21v56m13 0V33h18v69m14 0V54h22v48" stroke="currentColor" stroke-width="2" />
+    <path d="M8 103h404M26 55h48m15-20h39m83-27h41m17 25h39M0 108h420" stroke="currentColor" stroke-width="1" />
+    <path d="M210 12V0m-5 7h10" stroke="currentColor" stroke-width="2" />
+  </svg></div>
+            </header>
+            <header class="usa-masthead" ng-if="$root.deckTheme === 'independence'" aria-label="USA: American flag and monuments"><h1>USA</h1></header>
+            <div class="deck-overview-heading">
+                <div>
+                    <div class="deck-eyebrow"><span class="deck-live-dot"></span> DELUGE DECK</div>
+                    <h1>Torrent library</h1>
+                    <p>Transfers and library status at a glance.</p>
+                </div>
+            <div class="deck-library-count"><strong>{{librarySize}}</strong><span>TORRENTS</span></div>
             </div>
-            <div class="actions right">
-                <button
-                    type="button"
-                    class="ui icon button"
-                    data-role="show-settings"
-                    aria-label="Show settings"
-                    title="Show settings"
-                    ng-click="$emit('show:settings')"
-                >
-                    <i class="cog icon"></i>
-                </button>
-                <div class="ui fluid search" ng-class="{loading: isSearching}">
-                    <div class="ui icon input">
-                        <input
-                            search
-                            class="prompt"
-                            type="text"
-                            placeholder="Search torrents..."
-                            ng-model="filters.search"
-                            ng-change="filterBySearch()"
-                            ng-model-options="filters.options"
-                        />
-                        <i class="search icon"></i>
+            <header class="matrix-masthead" ng-if="$root.deckTheme === 'matrix'" aria-label="The Matrix">
+                <div class="matrix-rain" aria-hidden="true"><span style="--rain-duration:7s;--rain-delay:0.0s">ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ</span><span style="--rain-duration:8s;--rain-delay:-1.73s">2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1</span><span style="--rain-duration:9s;--rain-delay:-3.46s">ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0</span><span style="--rain-duration:10s;--rain-delay:-5.1899999999999995s">6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4</span><span style="--rain-duration:11s;--rain-delay:-6.92s">ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ</span><span style="--rain-duration:12s;--rain-delay:-8.65s">ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ</span><span style="--rain-duration:7s;--rain-delay:-10.379999999999999s">ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2</span><span style="--rain-duration:8s;--rain-delay:-12.11s">1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ</span><span style="--rain-duration:9s;--rain-delay:-13.84s">ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6</span><span style="--rain-duration:10s;--rain-delay:-15.57s">ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ</span><span style="--rain-duration:11s;--rain-delay:-17.3s">ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ</span><span style="--rain-duration:12s;--rain-delay:-19.03s">3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ</span><span style="--rain-duration:7s;--rain-delay:-20.759999999999998s">0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1</span><span style="--rain-duration:8s;--rain-delay:-22.49s">ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ</span><span style="--rain-duration:9s;--rain-delay:-24.22s">ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ</span><span style="--rain-duration:10s;--rain-delay:-25.95s">ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ</span><span style="--rain-duration:11s;--rain-delay:-27.68s">3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3</span><span style="--rain-duration:12s;--rain-delay:-29.41s">ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0</span><span style="--rain-duration:7s;--rain-delay:-31.14s">8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ</span><span style="--rain-duration:8s;--rain-delay:-32.87s">ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ</span><span style="--rain-duration:9s;--rain-delay:-34.6s">7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ</span><span style="--rain-duration:10s;--rain-delay:-36.33s">9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3&#10;9&#10;4&#10;6&#10;ﾐ&#10;ﾘ&#10;8&#10;ﾅ&#10;ｱ&#10;ﾜ&#10;ｻ&#10;ﾏ&#10;7&#10;0&#10;ﾄ&#10;1&#10;0&#10;ｶ&#10;0&#10;ﾂ&#10;ﾈ&#10;ｲ&#10;ﾆ&#10;ﾊ&#10;1&#10;2&#10;ﾖ&#10;3&#10;3</span></div><div class="matrix-masthead-copy">
+                    <h1>THE MATRIX</h1>
+                    <div class="matrix-terminal-line">
+                        <div class="matrix-session-filters" role="group" aria-label="Filter active transfers">
+                            <button type="button" ng-click="filterByStatus(filters.status === 'downloading' ? 'all' : 'downloading')" aria-pressed="{{ filters.status === 'downloading' }}">Downloading <b>{{ downloadingTorrentCount }}</b></button>
+                            <button type="button" ng-click="filterByStatus(filters.status === 'seeding' ? 'all' : 'seeding')" aria-pressed="{{ filters.status === 'seeding' }}">Seeding <b>{{ seedingTorrentCount }}</b></button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            <div class="deck-telemetry" ng-if="$root.deckTheme !== 'dark' && $root.deckTheme !== 'ocean' && $root.deckTheme !== 'darkhand'"
+                ng-class="{'sunset-ticket-strip': $root.deckTheme === 'sunset'}">
+                <header ng-if="$root.deckTheme === 'sunset'" class="core-masthead sunset-masthead" aria-label="Sunset dashboard">
+                    <strong class="sunset-poster-title">Sunset</strong>
+                </header>
+                <deck-stat-cards></deck-stat-cards>
+            </div>
+            <div class="action header deck-control-strip" aria-label="Torrent controls">
+                <div class="deck-toolbar-left">
+                    <div class="actions left">
+                        <div
+                            id="torrent-action-header"
+                            action-header
+                            actions="$btclient.actionHeader"
+                            labels="labels"
+                            enabled="noneSelected()"
+                            click="doAction"
+                        ></div>
+                    </div>
+                    <div class="terminal-session-actions session-quick-actions">
+                        <button type="button" ng-click="doAllAction('stop')">[ Pause all ]</button>
+                        <button type="button" ng-click="doAllAction('resume')">[ Resume all ]</button>
+                        <button type="button" data-role="theme-picker" ng-click="$emit('show:theme-picker')" aria-label="Open theme picker" title="Open theme picker (keyboard T cycles themes)">[ T ]</button>
+                    </div>
+                </div>
+                <div class="deck-toolbar-search" ng-form="torrentSearch">
+                    <div class="ui fluid search">
+                        <div class="ui icon input">
+                            <input
+                                search
+                                class="prompt"
+                                type="search"
+                                name="query"
+                                aria-label="Search torrents by name, info hash, or tracker"
+                                aria-controls="torrentTable"
+                                placeholder="Search torrents..."
+                                ng-model="filters.search"
+                                ng-change="filterBySearch()"
+                                ng-model-options="{ debounce: 75 }"
+                            />
+                            <i class="search icon" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="deck-toolbar-right">
+                    <div class="actions right">
+                        <button type="button" class="ui icon button deck-paste-link" data-role="paste-torrent-link"
+                            aria-label="Paste torrent link" title="Paste torrent link" ng-click="pasteTorrentLink()">
+                            <i class="paste icon" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            class="ui icon button deck-settings-button"
+                            data-role="show-settings"
+                            aria-label="Show settings"
+                            title="Show settings"
+                            ng-click="$emit('show:settings')"
+                        >
+                            <i class="cog icon"></i>
+                        </button>
+                    </div>
+                    <div class="dh-switches" ng-if="$root.deckTheme === 'darkhand'">
+                        <div role="group" aria-label="Stats placement"><span>Stats</span><div><button type="button" ng-click="setDeckPlacement('stats','above')" ng-attr-aria-pressed="{{$root.deckLayout.stats === 'above'}}">Above</button><button type="button" ng-click="setDeckPlacement('stats','below')" ng-attr-aria-pressed="{{$root.deckLayout.stats === 'below'}}">Below</button></div></div>
+                        <div role="group" aria-label="Details placement"><span>Details</span><div><button type="button" ng-click="setDeckPlacement('details','right')" ng-attr-aria-pressed="{{$root.deckLayout.details === 'right'}}">Right</button><button type="button" ng-click="setDeckPlacement('details','bottom')" ng-attr-aria-pressed="{{$root.deckLayout.details === 'bottom'}}">Bottom</button></div></div>
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="main-content" limit-bind="torrentLimit">
-            <div ng-if="showDragAndDrop" class="popup animated">
-                <div class="content">
-                    <h2 class="ui center aligned icon header">
-                        <i class="add circle icon"></i>
-                        Upload Torrent Files
-                        <div class="sub header" ng-if="!settings.alwaysPromptUploadOptions && supportsUploadOptions()">
-                            Hold down <div class="ui label">{{ uploadAdvancedOptionsKey }}</div> key for advanced options
-                        </div>
-                    </h2>
-                </div>
+            <header class="ocean-monitor-heading" ng-if="$root.deckTheme === 'ocean'">
+                <div class="ocean-monitor-top"><i class="signal icon" aria-hidden="true"></i><h1>Transfer monitor</h1></div>
+                <span class="ocean-library-size"><b>{{oceanLibrary.total}}</b> in library</span>
+            </header>
+            <div class="midnight-library-heading" ng-if="$root.deckTheme === 'dark'">
+                <h2>{{libraryHeading()}}</h2><span>{{arrayTorrents.length}}</span>
             </div>
-            <div infinite-scroll-parent="true" infinite-scroll="showMore()" infinite-scroll-distance="0.5">
+            <div class="deck-library-heading" ng-if="$root.deckTheme !== 'dark' && $root.deckTheme !== 'ocean'">
+                <div><h2>{{libraryHeading()}} <span>{{arrayTorrents.length}}</span></h2></div>
+                <span class="deck-live-status"><span class="deck-live-dot"></span> LIVE</span>
+            </div>
+        </section>
+        <ocean-instruments ng-if="$root.deckTheme === 'ocean'"></ocean-instruments>
+        <div class="main-content" library-window ng-class="{'is-virtual-library': libraryWindow.virtual}">
+            <div>
+                <div class="library-results" ng-if="libraryReady && hasLibraryFilters() && arrayTorrents.length">
+                    <span role="status">Showing <strong>{{arrayTorrents.length}}</strong> of {{librarySize}} {{librarySize === 1 ? 'torrent' : 'torrents'}}</span>
+                    <button type="button" class="library-action" ng-click="clearLibraryFilters()">Clear filters</button>
+                </div>
                 <table
                     id="torrentTable"
                     tabindex="0"
                     aria-label="Torrents"
+                    ng-attr-aria-rowcount="{{arrayTorrents.length + 1}}"
                     ng-keydown="navigateSelection($event)"
                     ng-class="{ 'compact': settings.ui.displayCompact, 'is-sticky': settings.ui.fixedHeader }"
                     rz-table
                     rz-busy="guiBusy"
                     rz-profile="$server.id"
-                    rz-mode="settings.ui.resizeMode"
+                    rz-mode="'OverflowResizer'"
                     rz-options="tableResizeOptions"
                     rz-container=".main-content"
+                    rz-save="false"
                     columns="$server.columns"
-                    class="ui single line unstackable selectable fixed torrent resize table"
+                    class="ui single line unstackable selectable torrent resize table"
                 >
                     <thead>
                         <tr sorting mode="$server.id" on-sort-change="changeSorting($event)">
                             <th
                                 ng-repeat="col in $server.columns | filter:{enabled: true} track by col.name"
                                 rz-col="col.attribute"
+                                ng-attr-data-col="{{col.attribute}}"
+                                ng-attr-title="{{::col.name}}"
+                                ng-attr-aria-label="{{::col.name}}"
                                 sort-header
                                 sort-key="col.attribute"
                             >
-                                {{::col.name}}
+                                <input ng-if="col.attribute === 'decodedName'"
+                                    class="torrent-select-results" type="checkbox" aria-label="Select all filtered torrents"
+                                    ng-disabled="arrayTorrents.length === 0" ng-checked="allResultsSelected()"
+                                    ng-prop-indeterminate="selectedCount() > 0 && !allResultsSelected()"
+                                    ng-click="toggleResultSelection($event)">
+                                <span class="library-heading-full">{{::col.name}}</span>
+                                <span class="library-heading-short" aria-hidden="true">{{::(compactColumnLabels[col.attribute] || col.name)}}</span>
                             </th>
                         </tr>
                     </thead>
                     <tbody class="zoom" ng-class="settings.ui.displaySize" torrent-body columns="$server.columns">
+                        <!-- Preserve alternating row styles when the first visible index changes. -->
+                        <tr hidden aria-hidden="true" ng-if="libraryWindow.before && libraryWindow.start % 2 === 0"></tr>
+                        <tr class="library-spacer" aria-hidden="true" ng-if="libraryWindow.before">
+                            <td ng-attr-colspan="{{($server.columns | filter:{enabled: true}).length || 1}}"
+                                ng-style="{'--library-space': libraryWindow.before + 'px'}"></td>
+                        </tr>
                         <tr
-                            ng-repeat="torrent in arrayTorrents | limitTo:torrentLimit track by torrent.id"
+                            ng-repeat="torrent in libraryWindow.rows track by torrent.id"
                             ng-class="{active: torrent.selected}"
-                            ng-click="setSelected($event, torrent, $index)"
+                            ng-attr-aria-rowindex="{{libraryWindow.start + $index + 2}}"
+                            ng-attr-aria-current="{{isCurrentTorrent(torrent) ? 'true' : undefined}}"
+                            ng-click="setSelected($event, torrent)"
                             ng-dblclick="openTorrentDetails(torrent)"
-                            ng-right-click="showContextMenu($event, torrent, $index)"
-                            repeat-done="renderDone"
-                            data-id="{{torrent.id | lowercase }}"
-                            data-info-hash="{{torrent.hash | lowercase }}"
-                            limit-source
+                            ng-right-click="showContextMenu($event, torrent)"
+                            data-id="{{::torrent.id | lowercase }}"
+                            data-info-hash="{{::torrent.hash | lowercase }}"
                             torrent-row
                         ></tr>
+                        <tr class="library-spacer" aria-hidden="true" ng-if="libraryWindow.after">
+                            <td ng-attr-colspan="{{($server.columns | filter:{enabled: true}).length || 1}}"
+                                ng-style="{'--library-space': libraryWindow.after + 'px'}"></td>
+                        </tr>
                     </tbody>
                 </table>
+                <section class="library-empty" ng-if="libraryReady && !connectionLost && !arrayTorrents.length">
+                    <span class="library-empty-icon" aria-hidden="true">
+                        <i class="icon" ng-class="librarySize ? 'search' : 'inbox'"></i>
+                    </span>
+                    <div class="library-empty-copy" role="status">
+                        <h2>{{librarySize ? 'No matching torrents' : 'No torrents yet'}}</h2>
+                        <p>{{librarySize ? 'Try another search or clear your filters.' : 'Add a .torrent file or drop it here to get started.'}}</p>
+                    </div>
+                    <button type="button" class="library-action" ng-if="hasLibraryFilters()" ng-click="clearLibraryFilters()">Clear filters</button>
+                    <button type="button" class="library-action" ng-if="!librarySize" ng-click="openTorrentFiles()">Add torrent</button>
+                </section>
             </div>
         </div>
+        <div class="dh-overview" ng-if="$root.deckTheme === 'darkhand'">
+            <section class="dh-stats" aria-label="Live session statistics">
+                <div class="dh-stat down"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg></i><div><span>Download</span><strong>{{totalDownloadSpeed | speed}}</strong><small>{{sessionStats.max_download != null ? (sessionStats.max_download &lt; 0 ? 'No limit' : ((sessionStats.max_download * 1024 | speed) + ' limit')) : ((totalDownloaded | bytes:2) + ' received')}}</small></div></div>
+                <div class="dh-stat up"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></i><div><span>Upload</span><strong>{{totalUploadSpeed | speed}}</strong><small>{{sessionStats.max_upload != null ? (sessionStats.max_upload &lt; 0 ? 'No limit' : ((sessionStats.max_upload * 1024 | speed) + ' limit')) : ((totalUploaded | bytes:2) + ' sent')}}</small></div></div>
+                <div class="dh-stat up"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l3-9 6 18 3-9h4"/></svg></i><div><span>Active torrents</span><strong>{{activeTorrentCount}}</strong><small>{{downloadingTorrentCount}} ↓ · {{seedingTorrentCount}} ↑</small></div></div>
+                <div class="dh-stat purple"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg></i><div><span>Connections</span><strong>{{sessionStats.num_connections != null ? sessionStats.num_connections : connectedPeers}}</strong><small>{{sessionStats.max_num_connections != null ? ('of ' + (sessionStats.max_num_connections &lt; 0 ? 'unlimited' : sessionStats.max_num_connections) + ' max') : 'Connected peers'}}</small></div></div>
+                <div class="dh-stat neutral"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0m-11 3.2a5 5 0 0 1 8 0M12 19h.01"/></svg></i><div><span>DHT nodes</span><strong>{{sessionStats.dht_nodes != null ? sessionStats.dht_nodes : '—'}}</strong><small>{{sessionStats.has_incoming_connections != null ? (sessionStats.has_incoming_connections ? 'Incoming connections OK' : 'No incoming connections') : 'Session network'}}</small></div></div>
+                <div class="dh-stat amber"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14l3 9v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7zM2 12h20M6 16h.01M10 16h.01"/></svg></i><div><span>Free space</span><strong>{{freeDiskSpace != null ? (freeDiskSpace | bytes:1) : '—'}}</strong><small>Download folder</small></div></div>
+            </section>
+            <section class="dh-chart" aria-label="Transfer speed history">
+                <header><strong>Transfer speed</strong><select aria-label="Speed chart range" ng-model="deckChartMinutes" ng-change="updateDeckChart()" ng-options="range.minutes as range.label for range in [{minutes:5,label:'Last 5 minutes'},{minutes:60,label:'Last hour'},{minutes:720,label:'Last 12 hours'},{minutes:1440,label:'Last day'},{minutes:43200,label:'Last 30 days'},{minutes:129600,label:'Last 90 days'}]"></select>
+                <details><summary>Custom</summary><form ng-submit="updateDeckChart()"><label>Minutes (up to 90 days)<input type="number" min="1" max="129600" step="1" ng-model="deckChartMinutes" required></label><button type="submit">Apply</button></form></details></header>
+                <div class="dh-chart-legend"><span>● Download <b>{{totalDownloadSpeed | speed}}</b></span><span>● Upload <b>{{totalUploadSpeed | speed}}</b></span></div>
+                <div class="dh-plot"><span>{{deckChartMax | speed}}</span><svg viewBox="0 0 700 125" preserveAspectRatio="none" role="img" aria-label="Transfer speeds; gaps indicate missing samples"><path d="M0 10H700M0 60H700M0 110H700" stroke="#262c37" stroke-dasharray="2 5" fill="none"></path><path ng-attr-d="{{deckHistoryPaths[0]}}" fill="none" stroke="#3ecf8e" stroke-width="1.8" vector-effect="non-scaling-stroke"></path><path ng-attr-d="{{deckHistoryPaths[1]}}" fill="none" stroke="#5b9dff" stroke-width="1.8" vector-effect="non-scaling-stroke"></path></svg><div class="dh-axis"><span ng-repeat="label in deckChartLabels track by $index">{{label}}</span></div></div>
+                <small class="dh-history-note">Recorded while Electorrent is open · saved per server{{connectionLost ? ' · connection interrupted' : ''}}</small>
+            </section>
+        </div>
+        <section class="midnight-observations" aria-label="Session telemetry" ng-if="$root.deckTheme === 'dark'">
+            <div class="midnight-sky" aria-hidden="true">
+                <svg viewBox="-96 -96 192 192" focusable="false">
+                    <circle class="midnight-brass" r="88" /><circle class="midnight-brass" r="83" />
+                    <circle class="midnight-orbit" r="75" /><circle class="midnight-orbit" r="51" /><circle class="midnight-orbit" r="24" />
+                    <path class="midnight-orbit" d="M-75 0h150M0-75v150M-53-53l106 106m0-106L-53 53" />
+                    <ellipse class="midnight-brass" rx="70" ry="30" transform="rotate(-30)" stroke-dasharray="1 3" />
+                    <path class="midnight-brass" d="M0.00,-87.00L0.00,-81.00M43.50,-75.34L40.50,-70.15M75.34,-43.50L70.15,-40.50M87.00,-0.00L81.00,-0.00M75.34,43.50L70.15,40.50M43.50,75.34L40.50,70.15M0.00,87.00L0.00,81.00M-43.50,75.34L-40.50,70.15M-75.34,43.50L-70.15,40.50M-87.00,0.00L-81.00,0.00M-75.34,-43.50L-70.15,-40.50M-43.50,-75.34L-40.50,-70.15" />
+                    <path class="midnight-brass" d="M8.99,-85.53L8.68,-82.55M17.88,-84.12L17.26,-81.19M26.58,-81.79L25.65,-78.94M34.98,-78.56L33.76,-75.82M50.55,-69.58L48.79,-67.15M57.55,-63.91L55.54,-61.68M63.91,-57.55L61.68,-55.54M69.58,-50.55L67.15,-48.79M78.56,-34.98L75.82,-33.76M81.79,-26.58L78.94,-25.65M84.12,-17.88L81.19,-17.26M85.53,-8.99L82.55,-8.68M85.53,8.99L82.55,8.68M84.12,17.88L81.19,17.26M81.79,26.58L78.94,25.65M78.56,34.98L75.82,33.76M69.58,50.55L67.15,48.79M63.91,57.55L61.68,55.54M57.55,63.91L55.54,61.68M50.55,69.58L48.79,67.15M34.98,78.56L33.76,75.82M26.58,81.79L25.65,78.94M17.88,84.12L17.26,81.19M8.99,85.53L8.68,82.55M-8.99,85.53L-8.68,82.55M-17.88,84.12L-17.26,81.19M-26.58,81.79L-25.65,78.94M-34.98,78.56L-33.76,75.82M-50.55,69.58L-48.79,67.15M-57.55,63.91L-55.54,61.68M-63.91,57.55L-61.68,55.54M-69.58,50.55L-67.15,48.79M-78.56,34.98L-75.82,33.76M-81.79,26.58L-78.94,25.65M-84.12,17.88L-81.19,17.26M-85.53,8.99L-82.55,8.68M-85.53,-8.99L-82.55,-8.68M-84.12,-17.88L-81.19,-17.26M-81.79,-26.58L-78.94,-25.65M-78.56,-34.98L-75.82,-33.76M-69.58,-50.55L-67.15,-48.79M-63.91,-57.55L-61.68,-55.54M-57.55,-63.91L-55.54,-61.68M-50.55,-69.58L-48.79,-67.15M-34.98,-78.56L-33.76,-75.82M-26.58,-81.79L-25.65,-78.94M-17.88,-84.12L-17.26,-81.19M-8.99,-85.53L-8.68,-82.55" />
+                    <polyline class="midnight-constellation" points="-63,-38 -37,-33 -14,-14 -5,-71" />
+                    <polyline class="midnight-constellation" points="-51,46 -19,28 14,18 29,-9 42,-35 62,-29" />
+                    <polyline class="midnight-constellation" points="-7,65 19,51 33,33 51,51 72,31" />
+                    <circle class="midnight-star" cx="-78" cy="-21" r="2" opacity="0.5" />
+                    <circle class="midnight-star" cx="-71" cy="33" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-63" cy="-38" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-57" cy="12" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-51" cy="46" r="1" opacity="0.5" />
+                    <circle class="midnight-star" cx="-43" cy="-62" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-37" cy="-33" r="2" opacity="1" />
+                    <circle class="midnight-star" cx="-33" cy="6" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-30" cy="55" r="1" opacity="0.5" />
+                    <circle class="midnight-star" cx="-24" cy="-50" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-19" cy="28" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-14" cy="-14" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="-7" cy="65" r="2" opacity="0.5" />
+                    <circle class="midnight-star" cx="-5" cy="-71" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="8" cy="-42" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="14" cy="18" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="19" cy="51" r="1" opacity="0.5" />
+                    <circle class="midnight-star" cx="24" cy="-58" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="29" cy="-9" r="2" opacity="1" />
+                    <circle class="midnight-star" cx="33" cy="33" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="40" cy="15" r="1" opacity="0.5" />
+                    <circle class="midnight-star" cx="42" cy="-35" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="48" cy="-56" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="51" cy="51" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="62" cy="-29" r="2" opacity="0.5" />
+                    <circle class="midnight-star" cx="63" cy="10" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="72" cy="31" r="1" opacity="1" />
+                    <circle class="midnight-star" cx="76" cy="-10" r="1" opacity="1" />
+                    <path class="midnight-pole" d="M0-8 2-2 8 0 2 2 0 8-2 2-8 0-2-2Z" />
+                </svg>
+            </div>
+            <div class="midnight-telemetry"><h2>Session telemetry</h2><deck-stat-cards></deck-stat-cards></div>
+        </section>
         <torrent-details-panel></torrent-details-panel>
-        <div class="action footer status-bar">
-            <div class="client-version" ng-if="$btclient.version">
-                {{$btclient.name}} {{$btclient.version}}
-            </div>
-            <div class="download-speed">
-                <i class="ui blue arrow down icon"></i>
-                {{ totalDownloadSpeed | speed }} <span ng-if="totalDownloaded">({{ totalDownloaded | bytes:2 }})</span>
-            </div>
-            <div class="upload-speed">
-                <i class="ui orange arrow up icon"></i>
-                {{ totalUploadSpeed | speed }} <span ng-if="totalUploaded">({{ totalUploaded | bytes:2 }})</span>
-            </div>
+        <nav class="torrent-selection-menu" data-role="torrent-selection-menu" aria-label="Selected torrent actions" ng-if="!noneSelected()">
+            <span class="torrent-selection-count">{{selectedCount()}} selected</span>
+            <div action-header actions="$btclient.actionHeader" labels="labels" enabled="noneSelected()" click="doAction"></div>
+            <button type="button" class="ui button" data-role="selection-remove" ng-click="removeSelected()">Remove</button>
+        </nav>
+        <footer class="action footer status-bar" aria-label="Session status">
+            <span class="status-free-space free-space" ng-if="$btclient.features.freeDiskSpace" title="Available free space on the torrent server">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14l3 9v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7zM2 12h20M6 16h.01M10 16h.01" /></svg>
+                <span class="free-space-label">Free</span><strong class="free-space-value">{{freeDiskSpace != null ? (freeDiskSpace | bytes) : 'Checking…'}}</strong>
+            </span>
+            <span class="status-sync" title="{{$btclient.name}} {{$btclient.version}}" role="status">
+                <i class="status-dot" ng-class="{live: !connectionLost}" aria-hidden="true"></i>{{connectionLost ? 'Connection interrupted' : 'Live sync'}}
+            </span>
+            <span class="status-dht" ng-if="sessionStats.dht_nodes > 0">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg>{{sessionStats.dht_nodes}} DHT nodes
+            </span>
+            <span class="status-rail-spacer" aria-hidden="true"></span>
+            <span class="download-speed" aria-label="Download speed">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg>{{ totalDownloadSpeed | speed }}
+            </span>
+            <span class="upload-speed" aria-label="Upload speed">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg>{{ totalUploadSpeed | speed }}
+            </span>
             <div ng-if="$btclient.features.alternativeSpeedLimits" class="alternative-speed-limits-control">
                 <a
                     href=""
@@ -144,11 +353,12 @@
                     {{ alternativeSpeedLimitsEnabled ? 'Slow speed mode' : 'Normal speed mode' }}
                 </div>
             </div>
-            <div class="free-space" ng-if="$btclient.features.freeDiskSpace && freeDiskSpace != null">
-                <i class="ui grey database icon"></i>
-                Free: {{ freeDiskSpace | bytes }}
-            </div>
-        </div>
+            <span class="status-ip" title="Public IP reported by the torrent server">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0m-11 3.2a5 5 0 0 1 8 0M12 19h.01"/></svg>
+                <span ng-attr-title="{{sessionStats.external_ip || undefined}}">{{sessionStats.external_ip || 'IP unavailable'}}</span>
+            </span>
+            <span class="usa-footer-eagle" ng-if="$root.deckTheme === 'independence'" aria-hidden="true"></span>
+        </footer>
     </div>
 
     <context-menu-ipc bind="contextMenu" menu="$btclient.contextMenu" click="doContextAction" debug="debug">
@@ -169,16 +379,24 @@
         ng-ref="deleteModalref">
         <div class="header">
             <i class="trash icon"></i>
-            Confirm Delete
+            {{ deleteConfirmation.mode === "remove-options" ? "Remove torrent" : "Confirm Delete" }}
         </div>
         <div class="content">
             <p>{{ getDeleteConfirmationMessage() }}</p>
+            <p ng-if="deleteConfirmation.mode === 'remove-options' &amp;&amp; !deleteConfirmation.deleteDataAction">This client does not offer file deletion through Electorrent.</p>
         </div>
         <div class="actions">
             <button type="button" class="ui black deny button">
                 Cancel
             </button>
-            <button type="button" class="ui red right labeled icon approve button">
+            <button type="button" ng-if="deleteConfirmation.mode === 'remove-options'" class="ui button" data-role="remove-torrent-only" ng-click="confirmRemoveSelection(false)">
+                Remove torrent only
+            </button>
+            <button type="button" ng-if="deleteConfirmation.mode === 'remove-options' &amp;&amp; deleteConfirmation.deleteDataAction" class="ui red right labeled icon button" data-role="remove-torrent-and-files" ng-click="confirmRemoveSelection(true)">
+                Remove torrent and downloaded files
+                <i class="trash icon"></i>
+            </button>
+            <button type="button" ng-if="deleteConfirmation.mode !== 'remove-options'" class="ui red right labeled icon approve button">
                 {{ deleteConfirmation.label || "Delete" }}
                 <i class="trash icon"></i>
             </button>

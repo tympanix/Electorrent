@@ -1,35 +1,29 @@
 export class WelcomePageController {
-    static $inject = ["$scope", "$timeout", "$bittorrent", "$btclients", "settingsService", "notificationService", "Server"];
+    static $inject = ["$scope", "$btclients", "settingsService", "Server"];
 
     constructor(
         $scope: any,
-        $timeout: angular.ITimeoutService,
-        $bittorrent: any,
         $btclients: any,
         settingsService: any,
-        $notify: any,
         Server: any,
     ) {
         $scope.connecting = false;
         $scope.btclients = $btclients;
-        $scope.server = new Server();
-        function clearForm() {
-            $scope.server = new Server();
-        }
+        $scope.server = new Server("", "http");
 
         $scope.connect = () => {
+            if ($scope.connecting) return;
             $scope.connecting = true;
+            $scope.saveError = "";
 
-            $scope.server.connect().then(() => {
-                return settingsService.saveServer($scope.server);
-            }).then(() => {
-                $scope.$emit("connect:server", $scope.server);
-                clearForm();
-                $notify.ok("Success!", "Hooray! Welcome to Electorrent");
-            }).catch((err: unknown) => {
-                console.error(err);
+            settingsService.saveServer($scope.server).then(() => {
+                $scope.$emit("connect:server", $scope.server, true);
+                $scope.server = new Server("", "http");
+            }).catch(() => {
+                $scope.saveError = "Couldn’t save this server. Check that Electorrent can write its settings, then try again.";
             }).finally(() => {
                 $scope.connecting = false;
+                $scope.$applyAsync();
             });
         };
 

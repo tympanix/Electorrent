@@ -1,1 +1,41 @@
-// This directive currently relies on shared component styles.
+settings-servers {
+    display: block;
+    container-type: inline-size;
+
+    .saved-servers td { overflow-wrap: anywhere; }
+    .server-name { font-weight: 700; }
+
+    @container (max-width: 740px) {
+        .saved-servers.ui.table { display: block; }
+        .saved-servers thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .saved-servers tbody { display: grid; gap: 12px; }
+        .saved-servers tbody tr {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 16px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--deck-control-radius);
+            background: var(--surface);
+        }
+        .saved-servers.ui.table tbody td {
+            display: block;
+            width: auto;
+            min-width: 0;
+            padding: 0;
+            text-align: left;
+            white-space: normal;
+            border: 0;
+        }
+        .saved-servers td::before {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--muted);
+            font-size: .8em;
+            font-weight: 600;
+            content: attr(data-field);
+        }
+        .saved-servers td.server-name { grid-column: 1; grid-row: 1; }
+        .saved-servers td.server-actions { grid-column: 1 / -1; }
+    }
+}

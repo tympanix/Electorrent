@@ -8,16 +8,41 @@
       <p>{{ ctl.scope.error }}</p>
     </div>
   </div>
-  <div class="torrent-details-files-content" ng-if="!ctl.scope.error && (!ctl.scope.loading || ctl.scope.loaded)">
-    <div class="ui tiny negative message torrent-details-files-error" ng-if="ctl.scope.selectionError">
-      {{ ctl.scope.selectionError }}
-    </div>
+  <div class="torrent-file-tools" ng-if="ctl.scope.loaded && ctl.scope.files.items.length">
+    <input type="search" aria-label="Search torrent files" placeholder="Find files…"
+      ng-model="ctl.fileSearch" ng-change="ctl.applyFileFilters()" ng-model-options="{ debounce: 75 }">
+    <select aria-label="Filter files by download selection" ng-if="ctl.canSelectFiles() || ctl.canChangeFilePriority()"
+      ng-model="ctl.fileFilter" ng-change="ctl.applyFileFilters()">
+      <option value="all">All files</option><option value="wanted">Wanted</option><option value="skipped">Skipped</option>
+    </select>
+    <select aria-label="Priority for matching files" ng-if="ctl.canChangeFilePriority() && (ctl.fileSearch || ctl.fileFilter !== 'all')"
+      ng-model="ctl.resultPriority" ng-change="ctl.applyResultPriority()" ng-disabled="!ctl.matchCount || ctl.scope.selectionUpdating">
+      <option value="">Set matching priority</option>
+      <option ng-repeat="priority in ctl.filePriorities() track by priority.id" value="{{ priority.id }}">{{ priority.label }}</option>
+    </select>
+    <span role="status" ng-if="ctl.fileSearch || ctl.fileFilter !== 'all'">{{ ctl.matchCount }} matching {{ ctl.matchCount === 1 ? 'file' : 'files' }}</span>
+    <nav class="torrent-file-pages" aria-label="File pages" ng-if="ctl.pageCount > 1">
+      <button type="button" aria-label="Previous file page" ng-disabled="ctl.page === 1" ng-click="ctl.changePage(-1, $event)">‹</button>
+      <span role="status">{{ ctl.page }} / {{ ctl.pageCount }}</span>
+      <button type="button" aria-label="Next file page" ng-disabled="ctl.page === ctl.pageCount" ng-click="ctl.changePage(1, $event)">›</button>
+    </nav>
+  </div>
+  <div class="ui tiny negative message torrent-details-files-error" ng-if="ctl.scope.selectionError">
+    {{ ctl.scope.selectionError }}
+  </div>
+  <form class="torrent-file-tools torrent-file-rename" ng-if="ctl.renameTarget" ng-submit="ctl.renameEntry()">
+    <label for="torrent-entry-new-name">Rename {{ ctl.renameTarget.isDirectory ? 'folder' : 'file' }}</label>
+    <input id="torrent-entry-new-name" type="text" required ng-model="ctl.renameName" ng-disabled="ctl.scope.selectionUpdating">
+    <button type="submit" ng-disabled="ctl.scope.selectionUpdating">Save name</button>
+    <button type="button" ng-disabled="ctl.scope.selectionUpdating" ng-click="ctl.renameTarget = undefined">Cancel</button>
+  </form>
+  <div class="torrent-details-files-content torrent-details-table-content" tabindex="0" role="region" aria-label="Torrent files, all fields fit this panel" ng-if="!ctl.scope.error && (!ctl.scope.loading || ctl.scope.loaded)">
     <table
       id="torrentDetailsFilesTable"
       data-role="torrent-details-files-table"
       rz-table
       rz-profile="ctl.scope.resizeProfile"
-      rz-mode="ctl.scope.resizeMode"
+      rz-mode="'OverflowResizer'"
       rz-options="ctl.scope.tableResizeOptions"
       rz-container=".torrent-details-files-content"
       columns="ctl.scope.files.columns"
@@ -35,7 +60,7 @@
         >
           <th
             ng-repeat="column in ctl.scope.files.columns track by column.id"
-            rz-col="column.id"
+            rz-col="column.id" data-col="{{ column.id }}"
             sort-header
             sort-key="column.id"
             disabled="column.sortable === false"
@@ -44,11 +69,11 @@
             <div ng-if="column.id === 'wanted'" class="ui checkbox torrent-details-file-checkbox">
               <input
                 type="checkbox"
-                aria-label="Select all files"
+                aria-label="{{ ctl.fileSearch || ctl.fileFilter !== 'all' ? 'Select matching files' : 'Select all files' }}"
                 data-role="torrent-details-files-select-all"
                 ng-checked="ctl.allFilesWanted()"
                 indeterminate-value="ctl.allFilesSelectionIndeterminate()"
-                ng-disabled="!ctl.canSelectFiles() || ctl.scope.selectionUpdating"
+                ng-disabled="!ctl.canSelectFiles() || !ctl.matchCount || ctl.scope.selectionUpdating"
                 ng-click="ctl.toggleAllFiles($event)"
               />
               <label></label>
@@ -125,7 +150,12 @@
                     <i class="icon" ng-class="ctl.isFolderExpanded(row) ? 'caret down' : 'caret right'"></i>
                   </button>
                   <i ng-if="!row.isDirectory" class="file outline icon torrent-details-file-icon"></i>
-                  <span>{{ row.data.name }}</span>
+                  <span>{{ ctl.fileSearch && row.file ? row.data.path : row.data.name }}</span>
+                  <button ng-if="ctl.canRenameFiles()" type="button" class="torrent-file-rename-button"
+                    aria-label="Rename {{ row.data.name }}" title="Rename {{ row.data.name }}"
+                    ng-click="ctl.openRename(row, $event)" ng-disabled="ctl.scope.selectionUpdating">
+                    <i class="edit outline icon" aria-hidden="true"></i>
+                  </button>
                 </div>
                 <span ng-switch-default ng-if="column.id !== 'name'">{{ ctl.formatFileCell(column, row.data) }}</span>
               </div>
@@ -133,7 +163,7 @@
           </td>
         </tr>
         <tr ng-if="!ctl.scope.sortedFiles.length">
-          <td class="torrent-details-empty-state" colspan="{{ ctl.scope.files.columns.length || 1 }}">No files available.</td>
+          <td class="torrent-details-empty-state" colspan="{{ ctl.scope.files.columns.length || 1 }}">{{ ctl.scope.files.items.length ? 'No matching files.' : 'No files available.' }}</td>
         </tr>
       </tbody>
     </table>

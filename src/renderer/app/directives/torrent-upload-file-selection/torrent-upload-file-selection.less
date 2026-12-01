@@ -1,7 +1,36 @@
 torrent-upload-file-selection {
-    .upload-files-scroll { max-height: 50vh; overflow: auto; }
-    .upload-file-meta { display: flex; align-items: center; gap: .75em; }
-    .upload-file-size { color: @lightTextColor; }
-    .upload-file-row .content { min-width: 0; }
-    .upload-file-row label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    display: block;
+
+    .upload-file-toolbar, .upload-selection-summary {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: .35em .85em;
+    }
+    .upload-file-toolbar { justify-content: space-between; padding: .5em 0; }
+    .upload-selection-summary span, .upload-file-size { font-variant-numeric: tabular-nums; opacity: .8; }
+    .upload-files-scroll { max-height: 45vh; overflow: auto; overscroll-behavior: contain; }
+    .ui.list > .item.upload-file-row {
+        display: grid;
+        grid-template-columns: 1.65em minmax(0, 1fr) auto;
+        align-items: center;
+        gap: .25em;
+        padding: .55em .35em .55em min(calc(var(--file-level, 0) * .9em), 18%);
+        &::after { display: none; }
+    }
+    .upload-file-row > .ui.checkbox { grid-column: 2; }
+    .upload-file-row label { overflow-wrap: anywhere; }
+    .upload-folder-toggle {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: .2em;
+        cursor: pointer;
+        i.icon { margin: 0; }
+    }
+    .upload-folder-toggle:focus-visible,
+    .upload-file-row input:focus-visible + label {
+        outline: 2px solid currentColor;
+        outline-offset: 1px;
+    }
 }

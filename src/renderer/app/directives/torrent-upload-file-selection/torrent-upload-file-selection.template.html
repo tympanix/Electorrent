@@ -1,16 +1,38 @@
-<div class="ui relaxed divided list upload-files-list upload-files-scroll">
-    <div class="item upload-file-row" ng-repeat="node in ctl.visibleFileTree track by node.id" ng-style="{'padding-left': (node.level * 1.5) + 'rem'}" data-upload-file-path="{{ node.path }}">
-        <div class="right floated content upload-file-meta">
-            <span class="upload-file-size">{{ node.size | bytes }}</span>
+<div class="upload-file-toolbar">
+    <div role="status" aria-live="polite" class="upload-selection-summary">
+        <strong>{{ ctl.selectedFiles }} of {{ ctl.totalFiles }} selected</strong>
+        <span>{{ ctl.selectedBytes | bytes }}</span>
+    </div>
+    <div class="ui mini basic buttons">
+        <button type="button" class="ui button" ng-click="ctl.selectAll(true)" ng-disabled="ctl.selectedMatches === ctl.matchingFiles.length">{{ ctl.query.trim() ? 'Select matches' : 'Select all' }}</button>
+        <button type="button" class="ui button" ng-click="ctl.selectAll(false)" ng-disabled="!ctl.selectedMatches">{{ ctl.query.trim() ? 'Clear matches' : 'Clear selection' }}</button>
+    </div>
+</div>
+<div class="torrent-file-tools" ng-if="ctl.totalFiles">
+    <input type="search" aria-label="Search files to download" placeholder="Find files…"
+        ng-model="ctl.query" ng-change="ctl.searchFiles()" ng-model-options="{ debounce: 75 }"
+        ng-keydown="$event.key === 'Enter' && $event.preventDefault()">
+    <span role="status" ng-if="ctl.query.trim()">{{ ctl.matchingFiles.length }} matching {{ ctl.matchingFiles.length === 1 ? 'file' : 'files' }}</span>
+    <nav class="torrent-file-pages" aria-label="File pages" ng-if="ctl.pageCount > 1">
+        <button type="button" aria-label="Previous file page" ng-disabled="ctl.page === 1" ng-click="ctl.changePage(-1, $event)">‹</button>
+        <span role="status">{{ ctl.page }} / {{ ctl.pageCount }}</span>
+        <button type="button" aria-label="Next file page" ng-disabled="ctl.page === ctl.pageCount" ng-click="ctl.changePage(1, $event)">›</button>
+    </nav>
+</div>
+<p class="upload-file-empty" ng-if="ctl.query.trim() && !ctl.matchingFiles.length">No matching files.</p>
+<div class="ui divided list upload-files-list upload-files-scroll">
+    <div class="item upload-file-row" ng-repeat="node in ctl.visibleFileTree track by node.id" ng-class="{'upload-file-folder': node.children.length}" ng-style="{'--file-level': ctl.query.trim() ? 0 : node.level}" data-upload-file-path="{{ node.path }}">
+        <button ng-if="node.children.length" type="button" class="upload-folder-toggle"
+            ng-click="ctl.toggleFolder(node)" aria-expanded="{{ !node.collapsed }}"
+            aria-label="{{ node.collapsed ? 'Expand' : 'Collapse' }} {{ node.name }}">
+            <i class="chevron icon" aria-hidden="true" ng-class="node.collapsed ? 'right' : 'down'"></i>
+        </button>
+        <div class="ui checkbox">
+            <input id="upload-file-cb-{{ node.id }}" type="checkbox" ng-checked="node.selected" indeterminate-value="node.partial" ng-click="ctl.toggleFileNode(node)">
+            <label for="upload-file-cb-{{ node.id }}" title="{{ node.path }}">
+                <i aria-hidden="true" class="icon" ng-class="node.children.length ? 'folder' : 'file outline'"></i>{{ ctl.query.trim() ? node.path : node.name }}
+            </label>
         </div>
-        <div class="content">
-            <div class="ui checkbox">
-                <input id="upload-file-cb-{{ node.id }}" type="checkbox" ng-checked="node.selected" indeterminate-value="node.partial" ng-click="ctl.toggleFileNode(node)">
-                <label for="upload-file-cb-{{ node.id }}">
-                    <i class="icon" ng-class="node.children.length ? 'folder' : 'file outline'"></i>
-                    {{ node.name }}
-                </label>
-            </div>
-        </div>
+        <span class="upload-file-size">{{ node.size | bytes }}</span>
     </div>
 </div>

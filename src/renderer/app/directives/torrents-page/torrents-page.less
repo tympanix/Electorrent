@@ -36,7 +36,66 @@ torrents-page {
         }
     }
 
-    #torrentTable:focus { outline: none; }
+    #torrentTable:focus-visible, .library-action:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: -2px;
+    }
+    #torrentTable:focus-visible tr[aria-current="true"] td:first-child {
+        box-shadow: inset 3px 0 var(--cyan);
+    }
+
+    .library-results, .library-empty {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        color: var(--text);
+        background: var(--surface);
+    }
+
+    .library-results {
+        justify-content: space-between;
+        padding: 6px 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .library-empty {
+        padding: clamp(12px, 2vw, 24px);
+        border-top: 1px solid var(--line);
+    }
+
+    .library-empty-icon {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border-radius: var(--deck-control-radius, 8px);
+        color: var(--cyan);
+        background: var(--cyan-soft);
+        .icon { margin: 0; }
+    }
+
+    .library-empty-copy {
+        flex: 1 1 180px;
+        h2 { margin: 0; color: var(--text); font-size: 16px; }
+        p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    }
+
+    .library-action {
+        padding: 5px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--deck-control-radius, 8px);
+        color: var(--text);
+        background: var(--surface-2);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+        &:hover { border-color: var(--cyan); background: var(--cyan-soft); }
+    }
 
     .set-label-dropdown-chip { padding: .35em .65em; }
 
@@ -46,15 +105,6 @@ torrents-page {
         justify-content: flex-end;
         padding: .25rem 1rem;
         border-top: 1px solid @borderColor;
-
-        > * { margin-right: 1rem; margin-left: 1rem; }
-
-        .client-version {
-            margin-right: auto;
-            margin-left: 0;
-            color: @unselectedTextColor;
-            font-size: .8rem;
-        }
 
         .alternative-speed-limits-control {
             position: relative;

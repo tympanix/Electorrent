@@ -1,9 +1,9 @@
 <h1>Servers</h1>
-<table class="ui very basic table">
+<table class="ui very basic unstackable table saved-servers">
     <thead>
         <tr>
             <th>Default</th>
-            <th>Client</th>
+            <th>Server</th>
             <th>Host</th>
             <th>Protocol</th>
             <th>TLS</th>
@@ -13,68 +13,46 @@
         </tr>
     </thead>
     <tbody>
-        <tr ng-repeat="server in ctl.settings.servers">
-            <td class="collapsing">
+        <tr ng-repeat="server in ctl.settings.servers track by server.id">
+            <td data-field="Default" class="collapsing">
                 <div class="ui toggle checkbox">
-                    <input type="checkbox" ng-model="server.default" ng-change="ctl.onToggleDefaultServer({server: server})">
-                    <label></label>
+                    <input type="checkbox" id="default-server-{{server.id}}" ng-model="server.default"
+                           aria-label="Set {{server.getDisplayName()}} as default"
+                           ng-change="ctl.onToggleDefaultServer({server: server})">
+                    <label for="default-server-{{server.id}}"></label>
                 </div>
             </td>
-            <td>
-                <span class="invalid-client-indicator" ng-if="!server.isClientKnown()">
-                    <i class="red exclamation triangle icon" title="{{server.getClientWarning()}}"></i>
-                    <span class="ui popup">{{server.getClientWarning()}}</span>
-                </span>
-                {{server.getName()}}
+            <td data-field="Server" class="server-name">
+                <i class="red exclamation triangle icon" ng-if="!server.isClientKnown()" title="{{server.getClientWarning()}}"></i>
+                {{server.name || server.getName()}}
             </td>
-            <td>{{server.ip}}</td>
-            <td class="collapsing">
-                <div ng-switch="server.proto">
-                    <div ng-switch-when="http">
-                        <div class="ui label">
-                            <i class="unlock alternate icon"></i> {{server.proto}}
-                        </div>
-                    </div>
-                    <div ng-switch-when="https">
-                        <div class="ui label">
-                            <i class="green lock icon"></i> {{server.proto}}
-                        </div>
-                    </div>
-                    <div ng-switch-default>
-                        <div class="ui label">
-                            <i class="help icon"></i> {{server.proto}}
-                        </div>
-                    </div>
-                </div>
-            </td>
-            <td class="collapsing">
+            <td data-field="Host">{{server.ip}}</td>
+            <td data-field="Protocol">{{server.proto | uppercase}}</td>
+            <td data-field="TLS">
                 <div class="ui orange label" ng-if="server.proto === 'https' && server.tlsSecurity === 'insecure'">
                     <i class="exclamation triangle icon"></i> Insecure TLS
                 </div>
                 <span ng-if="server.proto !== 'https' || server.tlsSecurity !== 'insecure'">—</span>
             </td>
-            <td>{{server.port}}</td>
-            <td>{{server.user}}</td>
-            <td class="collapsing center aligned">
-                <button ng-disabled="$first" class="circular green ui icon mini button" ng-click="ctl.onMoveServerUp({server: server})">
-                    <i class="icon arrow up"></i>
-                </button>
-                <button class="circular blue ui icon mini button" ng-click="ctl.renameModalRef.open(server)">
-                    <i class="icon tag"></i>
-                </button>
-                <button ng-if="server.proto === 'https' && server.tlsSecurity === 'insecure'" class="circular orange ui icon mini button" ng-click="ctl.onDisableInsecureTls({server: server})" title="Disable Insecure TLS">
+            <td data-field="Port">{{server.port}}</td>
+            <td data-field="Username">{{server.user || '—'}}</td>
+            <td data-field="Actions" class="center aligned server-actions">
+                <button type="button" ng-disabled="$first" class="circular green ui icon mini button"
+                        title="Move up" aria-label="Move {{server.getDisplayName()}} up"
+                        ng-click="ctl.onMoveServerUp({server: server})"><i class="icon arrow up"></i></button>
+                <button type="button" class="circular blue ui icon mini button"
+                        title="Rename server" aria-label="Rename {{server.getDisplayName()}}"
+                        ng-click="ctl.renameModalRef.open(server)"><i class="icon tag"></i></button>
+                <button type="button" ng-if="server.proto === 'https' && server.tlsSecurity === 'insecure'"
+                        class="circular orange ui icon mini button" ng-click="ctl.onDisableInsecureTls({server: server})"
+                        title="Disable insecure TLS" aria-label="Disable insecure TLS for {{server.getDisplayName()}}">
                     <i class="icon shield alternate"></i>
                 </button>
-                <button class="circular red ui icon mini button" ng-click="ctl.onRemoveServer({server: server})">
-                    <i class="icon remove"></i>
-                </button>
+                <button type="button" class="circular red ui icon mini button"
+                        title="Remove server" aria-label="Remove {{server.getDisplayName()}}"
+                        ng-click="ctl.onRemoveServer({server: server})"><i class="icon remove"></i></button>
             </td>
         </tr>
     </tbody>
 </table>
-
-<rename-server-modal
-    data="ctl.renameData"
-    approve="ctl.renameServer()"
-    modal-ref="ctl.renameModalRef">
-</rename-server-modal>
+<rename-server-modal data="ctl.renameData" approve="ctl.renameServer()" modal-ref="ctl.renameModalRef"></rename-server-modal>

@@ -3,16 +3,24 @@ import type { ModalController } from "@renderer/app/directives/modal/modal.contr
 import type { CertificateResponseService } from "@renderer/app/services/certificate-response";
 import type { CertificatePrompt, UpdateEvent } from "@shared/ipc-contract";
 
+interface Notice {
+    title: string;
+    message: string;
+    type: string;
+    delay?: number;
+    timer?: angular.IPromise<void>;
+}
+
 interface NotificationsCenterScope extends IScope {
     updateData: {
-        releaseDate: string;
-        updateUrl: string;
+        releaseDate?: string;
+        updateUrl?: string;
         [key: string]: any;
     };
-    notifications: any[];
+    notifications: Notice[];
     manualUpdate?: boolean;
     close: (index: number) => void;
-    installUpdate: () => void;
+    installUpdate: () => boolean;
     installCertificate: () => void;
     allowInsecureTls: () => void;
     confirmInsecureTls: () => boolean | void;
@@ -26,7 +34,7 @@ interface NotificationsCenterScope extends IScope {
 }
 
 export class NotificationsCenterController {
-    static $inject = ["$scope", "$rootScope", "$timeout", "settingsService", "notificationService", "$http", "certificateResponseService"];
+    static $inject = ["$scope", "$rootScope", "$timeout", "settingsService", "notificationService", "certificateResponseService"];
 
     constructor(
         $scope: NotificationsCenterScope,
@@ -34,11 +42,9 @@ export class NotificationsCenterController {
         $timeout: angular.ITimeoutService,
         settingsService: any,
         $notify: any,
-        $http: angular.IHttpService,
         certificateResponseService: CertificateResponseService,
     ) {
         const electorrent = window.electorrent
-        let id = 0;
         let insecureTlsFlowActive = false;
 
         $scope.updateData = {
@@ -49,23 +55,26 @@ export class NotificationsCenterController {
         $scope.notifications = [];
 
         $scope.close = (index: number) => {
-            $scope.notifications.splice(index, 1);
+            const [notice] = $scope.notifications.splice(index, 1);
+            if (notice?.timer) $timeout.cancel(notice.timer);
         };
 
-        $rootScope.$on("notification", (event: unknown, data: any) => {
-            id += 1;
-            data.notificationId = id;
-            $scope.notifications.push(data);
-            removeAlert(data, data.delay || 5000);
+        const unsubscribe = $rootScope.$on("notification", (_event: unknown, data: Notice) => {
+            let notice = $scope.notifications.find(item =>
+                item.type === data.type && item.title === data.title && item.message === data.message);
+            if (!notice) {
+                notice = { ...data };
+                $scope.notifications.push(notice);
+            }
+            if (notice.timer) $timeout.cancel(notice.timer);
+            notice.timer = $timeout(() => {
+                $scope.notifications = $scope.notifications.filter(item => item !== notice);
+            }, data.delay || 5000);
         });
-
-        const removeAlert = (data: any, delay: number) => {
-            $timeout(() => {
-                $scope.notifications = $scope.notifications.filter((value) => {
-                    return value.notificationId !== data.notificationId;
-                });
-            }, delay);
-        };
+        $scope.$on("$destroy", () => {
+            unsubscribe();
+            $scope.notifications.forEach(notice => $timeout.cancel(notice.timer));
+        });
 
         const showCertModal = () => {
             $timeout(() => {
@@ -74,44 +83,31 @@ export class NotificationsCenterController {
         };
 
         electorrent.updates.onStatus((event: UpdateEvent) => {
-            if (event.type !== "downloaded") {
-                return;
-            }
-
-            const data = Object.assign({
-                releaseDate: $scope.updateData.releaseDate,
-                updateUrl: $scope.updateData.updateUrl,
-            }, event.data || {});
-            $scope.manualUpdate = !!data.manual;
-
-            $http.get(data.updateUrl, { timeout: 10000 })
-                .then((res: any) => {
-                    if (!data.releaseNotes) {
-                        data.releaseNotes = res.data.notes;
-                    }
-                    if (!data.releaseDate) {
-                        data.releaseDate = res.data.pub_date;
-                    }
-                })
-                .catch(() => {
-                    if (!data.releaseNotes) {
-                        data.releaseNotes = "Not available. Please go to the website for more info";
-                    }
-                })
-                .then(() => {
-                    $scope.updateData = data;
-                    $timeout(() => {
-                        $scope.updateModalRef?.showModal();
-                    }, $scope.manualUpdate ? 500 : 0);
+            $timeout(() => {
+                const data = Object.assign(event.type === "checking" ? {} : $scope.updateData, event.data || {}, {
+                    status: event.type,
+                    message: event.message,
                 });
+                $scope.manualUpdate = !!data.manual;
+                $scope.updateData = data;
+                $scope.updateModalRef?.showModal();
+                $scope.updateModalRef?.refreshModal();
+            }, 0);
         });
 
         $scope.installUpdate = () => {
+            if ($scope.updateData.status === "available") {
+                $scope.updateData.status = "downloading";
+                void electorrent.updates.download();
+                return false;
+            }
+            if ($scope.updateData.status !== "downloaded") return false;
             if ($scope.manualUpdate) {
                 electorrent.updates.installDownloaded();
             } else {
                 electorrent.updates.installAuto();
             }
+            return true;
         };
 
         electorrent.certificates.onChallenge((cert: CertificatePrompt) => {

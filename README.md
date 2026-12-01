@@ -18,6 +18,7 @@ Electorrent can connect to the following bittorrent clients:
 * [rTorrent](https://rakshasa.github.io/rtorrent/)
 * [Synology Download Station](https://www.synology.com/en-global/knowledgebase/DSM/help/DownloadStation/DownloadStation_desc)
 * [Deluge](https://deluge-torrent.org/)
+* [aria2](https://aria2.github.io/)
 
 ## Downloads
 *Please note: I do not own code signing certificates which may results in anti-virus warnings!*
@@ -33,7 +34,10 @@ Electorrent can connect to the following bittorrent clients:
 - [x] Paste magnet links directly from your clipboard (Ctrl/Cmd+I)
 - [x] Quickly change between multiple server configurations
 - [x] Native desktop notifications
-- [x] Fuzzy searching of torrents
+- [x] Search, filter, and navigate a large torrent library with the keyboard
+- [x] Review files before adding a torrent and retry individual failed uploads
+- [x] Inspect files, peers, and trackers in a resizable Details pane on supported clients
+- [x] Follow the system appearance or choose a dashboard theme in Settings. [Theme credits](CREDITS.md)
 - [x] Built in certificate trust system (for self-signed certificates)
 - [x] Easy one click installer using Squirrel framework
 - [x] Automatic updates straight from the GitHub repository!

@@ -1,5 +1,17 @@
 import { PendingTorrentUploadLink } from "@renderer/app/directives/add-torrent-modal/add-torrent-modal.directive";
 
+function isTorrentLink(uri: string) {
+    if (!uri || /\s/.test(uri)) return false;
+    try {
+        const link = new URL(uri);
+        if (/^https?:\/\//i.test(uri)) return !!link.hostname;
+        return link.protocol === "magnet:" && link.searchParams.getAll("xt").some(topic =>
+            /^urn:btih:(?:[0-9a-f]{40}|[a-z2-7]{32})$/i.test(topic) || /^urn:btmh:1220[0-9a-f]{64}$/i.test(topic));
+    } catch {
+        return false;
+    }
+}
+
 export const bittorrentService = ['$rootScope', '$injector', '$btclients', 'notificationService', function($rootScope, $injector, $btclients, $notify){
     const electorrent = window.electorrent
 
@@ -37,22 +49,15 @@ export const bittorrentService = ['$rootScope', '$injector', '$btclients', 'noti
     }
 
     this.uploadFromClipboard = async function(askUploadOptions: boolean) {
-        const magnet = await electorrent.clipboard.readText();
-
-        const protocol = ['magnet', 'http'];
-
-        const supported = protocol.some(function(protocol) {
-            return magnet.startsWith(protocol);
-        })
-
-        if (!supported) {
-            $notify.alert('Wait a minute?', 'Your clipboard doesn\'t contain a magnet link');
+        const uri = (await electorrent.clipboard.readText()).trim();
+        if (!isTorrentLink(uri)) {
+            $notify.alert('No torrent link found', 'Copy a magnet link or an HTTP or HTTPS torrent URL, then paste again.');
             return;
         }
 
         const link: PendingTorrentUploadLink = {
             type: 'link',
-            uri: magnet
+            uri
         }
 
         $rootScope.$broadcast('torrents:add', link, askUploadOptions)

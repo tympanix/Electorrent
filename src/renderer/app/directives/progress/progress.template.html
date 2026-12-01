@@ -1,4 +1,70 @@
-<div class="ui torrent progress" ng-class="ctl.class()">
-    <label>{{ctl.label()}}</label>
-    <div class="bar idle"></div>
+<div class="ui torrent progress deck-progress" ng-class="ctl.class()" title="{{ctl.label()}}">
+    <div
+        class="deck-progress-track"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        ng-attr-aria-valuenow="{{ctl.percentValue()}}"
+        ng-attr-aria-label="{{ctl.label()}}"
+    >
+        <div class="bar idle"></div>
+        <svg ng-if="$root.deckTheme === 'forest'" class="forest-progress" ng-class="ctl.matrixState()" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="{{ctl.svgId}}-sap" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b4930"/><stop offset="45%" stop-color="#377d50"/><stop offset="85%" stop-color="#76d48b"/><stop offset="100%" stop-color="#efffba"/></linearGradient><clipPath id="{{ctl.svgId}}-forest-clip"><rect ng-attr-width="{{ctl.percentValue() * 2}}" height="20" rx="3"/></clipPath><pattern id="{{ctl.svgId}}-leaves" width="24" height="20" patternUnits="userSpaceOnUse"><path d="M0 10Q12 8 24 10" stroke="#a4eaaf" stroke-width="1.4" fill="none" opacity=".8"/><path d="M4 10L8 5M8 10L12 4M12 10L16 5M16 10L20 4M4 10L8 15M8 10L12 16M12 10L16 15M16 10L20 16" stroke="#efffba" stroke-width="1.1" stroke-linecap="round" opacity=".85"/><circle cx="12" cy="10" r="1.2" fill="#efffba"/></pattern></defs><g ng-attr-clip-path="url(#{{ctl.svgId}}-forest-clip)"><rect width="200" height="20" ng-attr-fill="url(#{{ctl.svgId}}-sap)"/><rect width="200" height="20" ng-attr-fill="url(#{{ctl.svgId}}-leaves)" opacity=".7"/></g><g ng-if="ctl.percentValue() > 2 && ctl.percentValue() < 99.95" ng-attr-transform="translate({{ctl.percentValue() * 2}}, 10)" class="forest-runner"><circle r="3" fill="#efffba" class="forest-bud-glow"/><path d="M0 0L-4-5L0-2L4-5ZM0 0L-4 5L0 2L4 5Z" fill="#efffba"/></g><g ng-if="ctl.percentValue() >= 99.95" transform="translate(192, 10)" opacity=".95"><circle r="3.5" fill="#efffba"/><path d="M-6 0h12M0-6v12M-4-4l8 8M-4 4l8-8" stroke="#efffba" stroke-width="1.2"/></g></svg>
+        <svg ng-if="$root.deckCore && $root.deckTheme !== 'forest'" class="core-progress" ng-class="ctl.matrixState()" aria-hidden="true"><defs><linearGradient id="{{ctl.svgId}}-dusk" x2="0" y2="1"><stop stop-color="#ffe4b0" /><stop offset="1" stop-color="#e598bf" /></linearGradient><pattern id="{{ctl.svgId}}-meter" ng-attr-width="{{$root.deckTheme === 'forest' ? 24 : (['ocean','sunset'].includes($root.deckTheme) ? 40 : 10)}}" height="20" patternUnits="userSpaceOnUse"><g ng-if="$root.deckTheme === 'dark'"><rect x="1" y="3" width="6" height="14" rx="1" fill="currentColor" /><path d="M3 5v10" stroke="#ffffff" stroke-opacity=".35" /></g><g ng-if="$root.deckTheme === 'light'"><rect width="10" height="20" fill="currentColor" /><path d="M2 0v20M5 0v20M8 0v20" stroke="#fffdf6" stroke-opacity=".25" /></g><g ng-if="$root.deckTheme === 'ocean'"><rect width="40" height="20" fill="currentColor" /><path class="core-water" d="M-40 7c10-8 10 8 20 0s10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0M-40 14c10-8 10 8 20 0s10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0" fill="none" stroke="#052c3b" stroke-opacity=".6" /></g><g ng-if="$root.deckTheme === 'forest'"><path d="M0 10h24" stroke="currentColor" stroke-width="2" /><path d="M7 10C0 9 0 3 2 2c5 0 8 3 5 8ZM17 10c7 1 7 7 5 8-5 0-8-3-5-8Z" fill="currentColor" /></g><g ng-if="$root.deckTheme === 'sunset'"><rect width="40" height="20" ng-attr-fill="url(#{{ctl.svgId}}-dusk)" /><path d="M0 4h40M0 8h40M0 12h40M0 16h40" stroke="#311409" stroke-opacity=".28" /></g></pattern><clipPath id="{{ctl.svgId}}-clip"><rect ng-attr-width="{{ctl.percentValue()}}%" height="100%" /></clipPath></defs><g ng-attr-clip-path="url(#{{ctl.svgId}}-clip)"><rect width="100%" height="100%" ng-attr-fill="url(#{{ctl.svgId}}-meter)" /></g></svg>
+        <svg ng-if="$root.deckTheme === 'matrix'" class="matrix-code-progress" ng-class="ctl.matrixState()" aria-hidden="true"><defs><pattern id="{{ctl.svgId}}-code" width="56" height="40" patternUnits="userSpaceOnUse"><text x="1" y="9" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#d8ffe5" font-size="9" font-family="monospace">ｱ01ﾐ7ﾈ3</text><text x="1" y="19" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8dffb5" font-size="9" font-family="monospace">9ﾜｶ2ﾘ0ｲ</text><text x="1" y="29" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8dffb5" font-size="9" font-family="monospace">ﾆ4ｻ0ﾖ8ﾄ</text><text x="1" y="39" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#8dffb5" font-size="9" font-family="monospace">1ﾊ6ﾏﾂ3ﾅ</text></pattern><clipPath id="{{ctl.svgId}}-reveal"><rect ng-attr-width="{{ctl.percentValue()}}%" height="100%" /></clipPath></defs><g ng-attr-clip-path="url(#{{ctl.svgId}}-reveal)"><rect width="100%" height="100%" fill="#0c2c1b" /><rect class="matrix-code-flow" y="-40" width="100%" height="200" ng-attr-fill="url(#{{ctl.svgId}}-code)" /></g><rect ng-if="ctl.percentValue() > 0 &amp;&amp; ctl.percentValue() < 99.95" class="matrix-code-front" ng-attr-x="{{ctl.percentValue()}}%" width="1.5" height="100%" fill="#d8ffe5" /></svg>
+        <!-- Each SVG fragment ID must use the controller-bound torrent ID so every row resolves its own fill/pattern. -->
+        <svg class="deck-special-progress deck-progress-potion" viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <clipPath id="potion-inside-{{ctl.svgId}}">
+                    <path d="M22 11H133C137 11 138 6 145 6C152 6 156 10 156 16S152 26 145 26C138 26 137 21 133 21H22Z" />
+                </clipPath>
+                <linearGradient id="potion-glass-{{ctl.svgId}}" x2="0" y2="1">
+                    <stop stop-color="#e0e0e0" stop-opacity=".8" />
+                    <stop offset=".45" stop-color="#737373" stop-opacity=".7" />
+                    <stop offset="1" stop-color="#b6b6b6" stop-opacity=".8" />
+                </linearGradient>
+                <linearGradient id="potion-liquid-{{ctl.svgId}}" x2="0" y2="1">
+                    <stop stop-color="#ffd779" />
+                    <stop offset=".45" stop-color="#f7a52e" />
+                    <stop offset="1" stop-color="#ba4f13" />
+                </linearGradient>
+            </defs>
+            <path d="M17 8H132C137 8 137 3 145 3C154 3 159 8 159 16S154 29 145 29C137 29 137 24 132 24H17Z" fill="#252525" ng-attr-stroke="url(#potion-glass-{{ctl.svgId}})" stroke-width="1.5" />
+            <g ng-attr-clip-path="url(#potion-inside-{{ctl.svgId}})">
+                <rect x="22" y="6" ng-attr-width="{{134 * ctl.percentValue() / 100}}" height="20" ng-attr-fill="url(#potion-liquid-{{ctl.svgId}})" />
+                <path ng-if="ctl.percentValue() > 0" ng-attr-d="M22 12H{{22 + 134 * ctl.percentValue() / 100}}" stroke="#ffe5a1" stroke-opacity=".65" />
+            </g>
+            <path d="M23 9H132C138 9 140 5 145 5C149 5 152 7 153 9" fill="none" stroke="#f0f0f0" stroke-opacity=".55" stroke-width="1" stroke-linecap="round" />
+            <path d="M23 23H132C137 23 140 27 145 27" fill="none" stroke="#9c9c9c" stroke-opacity=".5" stroke-width="1" />
+            <rect x="3" y="10" width="12" height="12" rx="2" fill="#805029" stroke="#b88648" stroke-width="1" />
+            <path d="M6 12V20M10 12V20" stroke="#d2a365" stroke-opacity=".35" />
+            <rect x="14" y="7" width="7" height="18" rx="2" fill="#353535" ng-attr-stroke="url(#potion-glass-{{ctl.svgId}})" stroke-width="1.2" />
+            <path d="M16 9V22" stroke="#e6e6e6" stroke-opacity=".65" />
+        </svg>
+        <svg class="deck-special-progress deck-progress-candy-cane" viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <pattern id="candy-stripes-{{ctl.svgId}}" patternUnits="userSpaceOnUse" width="12" height="12" patternTransform="rotate(35)">
+                    <rect width="12" height="12" fill="#fff5e9" />
+                    <rect width="5" height="12" fill="#d93443" />
+                </pattern>
+            </defs>
+            <path d="M7 23H139C157 23 157 7 143 7H134" fill="none" stroke="#675553" stroke-width="10" stroke-linecap="round" />
+            <path ng-if="ctl.percentValue() > 0" d="M7 23H139C157 23 157 7 143 7H134" fill="none" ng-attr-stroke="url(#candy-stripes-{{ctl.svgId}})" stroke-width="10" ng-attr-stroke-linecap="{{ctl.percentValue() >= 100 ? 'round' : 'butt'}}" pathLength="100" ng-attr-stroke-dasharray="{{ctl.percentValue()}} 100" />
+            <path d="M7 20H139C152 20 152 8 143 8H135" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round" />
+        </svg>
+        <svg class="deck-special-progress deck-progress-flag" viewBox="0 0 190 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <clipPath id="flag-fill-{{ctl.svgId}}"><rect width="{{190 * ctl.percentValue() / 100}}" height="100" /></clipPath>
+                <path id="flag-star-{{ctl.svgId}}" d="M0-3L.67-.93L2.85-.93L1.09.35L1.76 2.43L0 1.15L-1.76 2.43L-1.09.35L-2.85-.93L-.67-.93Z" />
+            </defs>
+            <g ng-attr-clip-path="url(#flag-fill-{{ctl.svgId}})">
+                <rect width="190" height="100" fill="#fff8ed" />
+                <rect ng-repeat="stripe in [0,1,2,3,4,5,6] track by $index" y="{{$index * 200 / 13}}" width="190" height="{{100 / 13}}" fill="#b33b32" />
+                <rect width="76" height="{{700 / 13}}" fill="#18314a" />
+                <g ng-repeat="row in [0,1,2,3,4,5,6,7,8] track by $index">
+                    <use ng-repeat="star in (row % 2 ? [0,1,2,3,4] : [0,1,2,3,4,5]) track by $index" ng-attr-href="#flag-star-{{ctl.svgId}}" ng-attr-transform="translate({{($index + (row % 2 ? 1 : .5)) * 76 / 6}},{{(row + .5) * (700 / 13) / 9}})" fill="#fff8ed" />
+                </g>
+            </g>
+        </svg>
+    </div>
+    <span class="deck-progress-value">{{ctl.percentage()}}</span>
 </div>

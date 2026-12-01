@@ -1,4 +1,4 @@
-import { IDirective, IDirectiveFactory } from "angular";
+import { IDirective, IDirectiveFactory, IAugmentedJQuery } from "angular";
 import { parseServerAddressInput, sanitizeServerAddress } from "@shared/server-address";
 import html from "./connection-form.template.html";
 
@@ -7,7 +7,8 @@ interface ConnectionFormScope extends angular.IScope {
     btclients: any;
     connecting?: boolean;
     showSubmit?: boolean;
-    showLabels?: boolean;
+    fieldPrefix: string;
+    connectionForm: angular.IFormController;
     large?: boolean;
     submit?: () => void;
     hostLocks: {
@@ -17,7 +18,6 @@ interface ConnectionFormScope extends angular.IScope {
     submitForm: () => void;
     setPath: () => void;
     resetPath: () => void;
-    lockPath: () => void;
 }
 
 export class ConnectionFormDirective implements IDirective {
@@ -28,7 +28,6 @@ export class ConnectionFormDirective implements IDirective {
         btclients: "=",
         connecting: "=",
         showSubmit: "=?",
-        showLabels: "=?",
         large: "=?",
         submit: "&?",
     };
@@ -37,9 +36,15 @@ export class ConnectionFormDirective implements IDirective {
         return () => new ConnectionFormDirective();
     }
 
-    link(scope: ConnectionFormScope) {
+    link(scope: ConnectionFormScope, element: IAugmentedJQuery) {
+        const focusTimer = window.setTimeout(() => {
+            if (!scope.server?.ip || !scope.server?.client) return;
+            const password = element[0].querySelector<HTMLInputElement>('input[type="password"]');
+            if (password?.offsetParent && (!document.activeElement || document.activeElement === document.body)) password.focus();
+        }, 150);
+        scope.$on("$destroy", () => window.clearTimeout(focusTimer));
         scope.showSubmit = scope.showSubmit === true;
-        scope.showLabels = scope.showLabels !== false;
+        scope.fieldPrefix = scope.showSubmit ? "connection" : "settings-connection";
         scope.large = scope.large === true;
         scope.hostLocks = { scheme: false, port: false };
 
@@ -52,24 +57,24 @@ export class ConnectionFormDirective implements IDirective {
             }
 
             scope.hostLocks.port = parsed.hasExplicitPort;
-            if (parsed.port) {
+            if (parsed.port !== undefined) {
                 scope.server.port = parsed.port;
             }
 
         }
 
         scope.submitForm = () => {
-            if (scope.server) {
-                Object.assign(scope.server, sanitizeServerAddress(scope.server));
-            }
-            if (scope.submit) {
-                scope.submit();
-            }
+            if (!scope.submit || scope.connecting || scope.connectionForm.$invalid ||
+                !scope.server?.proto || !scope.btclients[scope.server.client]) return;
+            Object.assign(scope.server, sanitizeServerAddress(scope.server));
+            scope.submit();
         };
 
         scope.setPath = () => {
             if (scope.server?.client) {
-                scope.server.setPath();
+                scope.resetPath();
+                const defaultPort = scope.btclients[scope.server.client]?.defaultPort;
+                if (defaultPort && !scope.connectionForm.port.$dirty) scope.server.port = defaultPort;
                 syncHostFields();
             }
         };
@@ -78,10 +83,10 @@ export class ConnectionFormDirective implements IDirective {
             scope.server.setPath();
         };
 
-        scope.lockPath = () => {
-            // Kept for template compatibility: manual edits are naturally preserved by ng-model.
-        };
-
+        scope.$watch("server", () => {
+            scope.connectionForm.$setPristine();
+            scope.connectionForm.$setUntouched();
+        });
         scope.$watch("server.ip", syncHostFields);
     }
 }

@@ -1,46 +1,66 @@
-<div class="torrent-details-panel" data-role="torrent-details-panel" ng-if="ctl.scope.isOpen" ng-style="ctl.panelStyle()">
+<div class="torrent-details-panel" data-role="torrent-details-panel" ng-if="ctl.scope.isOpen">
   <div class="torrent-details-panel-resizer" ng-mousedown="ctl.startResizing($event)"></div>
+  <header class="torrent-details-titlebar" ng-if="ctl.scope.torrent">
+    <h2 class="torrent-details-heading" title="{{ ctl.scope.torrent.name }}">
+      <i class="file alternate outline icon" aria-hidden="true"></i>
+      <span>{{ ctl.scope.torrent.name }}</span>
+    </h2>
+  </header>
   <div class="ui top attached tabular menu torrent-details-tabs">
-    <a
-      class="item"
-      ng-if="ctl.canShowDetails()"
-      data-role="torrent-details-tab-info"
-      ng-class="{ active: ctl.isActiveTab('info') }"
-      ng-click="ctl.showTab('info')"
-    >
-      <i class="small info circle icon" aria-hidden="true"></i>
-      Info
-    </a>
-    <a
-      class="item"
-      ng-if="ctl.canShowDetails()"
-      data-role="torrent-details-tab-files"
-      ng-class="{ active: ctl.isActiveTab('files') }"
-      ng-click="ctl.showTab('files')"
-    >
-      <i class="small file alternate icon" aria-hidden="true"></i>
-      Files
-    </a>
-    <a
-      class="item"
-      data-role="torrent-details-tab-peers"
-      ng-if="ctl.canShowPeers()"
-      ng-class="{ active: ctl.isActiveTab('peers') }"
-      ng-click="ctl.showTab('peers')"
-    >
-      <i class="small users icon" aria-hidden="true"></i>
-      Peers
-    </a>
-    <a
-      class="item"
-      data-role="torrent-details-tab-trackers"
-      ng-if="ctl.canShowTrackers()"
-      ng-class="{ active: ctl.isActiveTab('trackers') }"
-      ng-click="ctl.showTab('trackers')"
-    >
-      <i class="small bullseye icon" aria-hidden="true"></i>
-      Trackers
-    </a>
+    <div class="menu torrent-details-tab-list" role="tablist" aria-label="Torrent details" ng-keydown="ctl.navigateTabs($event)">
+      <button
+        type="button" role="tab" class="item" id="torrent-details-tab-info"
+        ng-if="ctl.canShowDetails()"
+        data-role="torrent-details-tab-info"
+        aria-controls="torrent-details-active-panel"
+        aria-selected="{{ ctl.isActiveTab('info') }}"
+        tabindex="{{ ctl.isActiveTab('info') ? 0 : -1 }}"
+        ng-class="{ active: ctl.isActiveTab('info') }"
+        ng-click="ctl.showTab('info')"
+      >
+        <i class="small info circle icon" aria-hidden="true"></i>
+        Info
+      </button>
+      <button
+        type="button" role="tab" class="item" id="torrent-details-tab-files"
+        ng-if="ctl.canShowDetails()"
+        data-role="torrent-details-tab-files"
+        aria-controls="torrent-details-active-panel"
+        aria-selected="{{ ctl.isActiveTab('files') }}"
+        tabindex="{{ ctl.isActiveTab('files') ? 0 : -1 }}"
+        ng-class="{ active: ctl.isActiveTab('files') }"
+        ng-click="ctl.showTab('files')"
+      >
+        <i class="small file alternate icon" aria-hidden="true"></i>
+        Files
+      </button>
+      <button
+        type="button" role="tab" class="item" id="torrent-details-tab-peers"
+        ng-if="ctl.canShowPeers()"
+        data-role="torrent-details-tab-peers"
+        aria-controls="torrent-details-active-panel"
+        aria-selected="{{ ctl.isActiveTab('peers') }}"
+        tabindex="{{ ctl.isActiveTab('peers') ? 0 : -1 }}"
+        ng-class="{ active: ctl.isActiveTab('peers') }"
+        ng-click="ctl.showTab('peers')"
+      >
+        <i class="small users icon" aria-hidden="true"></i>
+        Peers
+      </button>
+      <button
+        type="button" role="tab" class="item" id="torrent-details-tab-trackers"
+        ng-if="ctl.canShowTrackers()"
+        data-role="torrent-details-tab-trackers"
+        aria-controls="torrent-details-active-panel"
+        aria-selected="{{ ctl.isActiveTab('trackers') }}"
+        tabindex="{{ ctl.isActiveTab('trackers') ? 0 : -1 }}"
+        ng-class="{ active: ctl.isActiveTab('trackers') }"
+        ng-click="ctl.showTab('trackers')"
+      >
+        <i class="small bullseye icon" aria-hidden="true"></i>
+        Trackers
+      </button>
+    </div>
     <div class="right menu">
       <button
         class="ui mini button torrent-details-add-tracker"
@@ -48,25 +68,39 @@
         data-role="torrent-tracker-add"
         aria-label="Add tracker"
         title="Add tracker"
-        ng-if="ctl.isActiveTab('trackers') && ctl.canManageTrackers()"
+        ng-if="ctl.scope.torrent && ctl.isActiveTab('trackers') && ctl.canManageTrackers()"
         ng-click="ctl.openAddTracker()"
       >
         <i class="plus icon" aria-hidden="true"></i>
         <span class="torrent-details-add-tracker-label">Add tracker</span>
       </button>
-      <a
+      <button
+        type="button"
+        title="Close torrent details"
         class="item"
         data-role="torrent-details-close"
         aria-label="Close torrent details"
         ng-click="ctl.close()"
       >
         <i class="close icon"></i>
-      </a>
+      </button>
     </div>
   </div>
 
-  <div class="torrent-details-panel-body">
-    <div ng-if="!ctl.scope.torrent" class="torrent-details-state torrent-details-message" data-role="torrent-details-message">
+  <div class="torrent-details-panel-body" id="torrent-details-active-panel" role="tabpanel"
+       aria-labelledby="torrent-details-tab-{{ ctl.scope.activeTab }}"
+       ng-repeat="torrent in [ctl.scope.torrent] track by torrent.id">
+    <div class="drawer-progress" ng-if="($root.deckTheme === 'matrix' || $root.deckCore) && torrent && ctl.isActiveTab('info')">
+      <div progress="torrent"></div>
+    </div>
+    <section class="torrent-details-transfer-summary" ng-if="torrent && torrent.percent >= 0 && ctl.isActiveTab('info')" aria-label="Transfer status">
+      <progress ng-if="!($root.deckTheme === 'matrix' || $root.deckCore)" max="1000"
+        ng-attr-value="{{ torrent.percent }}" aria-label="Torrent progress"></progress>
+      <span><strong>{{ torrent.percent / 10 | number:1 }}%</strong> complete</span>
+      <span ng-if="torrent.downloaded >= 0"><strong>{{ torrent.downloaded | bytes }}</strong> downloaded</span>
+      <span ng-if="torrent.isStatusDownloading() && (torrent.eta | eta)"><strong>{{ torrent.eta | eta }}</strong> remaining</span>
+    </section>
+    <div ng-if="!torrent" class="torrent-details-state torrent-details-message" data-role="torrent-details-message">
       <div class="torrent-details-state-content">
         <i class="big info circle icon"></i>
         <p>Select a torrent to view its details.</p>
@@ -74,25 +108,25 @@
     </div>
 
     <torrent-details-info-tab
-      ng-if="ctl.scope.torrent && ctl.canShowDetails() && ctl.isActiveTab('info')"
-      torrent="ctl.scope.torrent"
+      ng-if="torrent && ctl.canShowDetails() && ctl.isActiveTab('info')"
+      torrent="torrent"
       refresh="ctl.scope.refresh"
     ></torrent-details-info-tab>
 
     <torrent-details-files-tab
-      ng-if="ctl.scope.torrent && ctl.canShowDetails() && ctl.isActiveTab('files')"
-      torrent="ctl.scope.torrent"
+      ng-if="torrent && ctl.canShowDetails() && ctl.isActiveTab('files')"
+      torrent="torrent"
       refresh="ctl.scope.refresh"
     ></torrent-details-files-tab>
 
     <torrent-details-peers-tab
-      ng-if="ctl.scope.torrent && ctl.canShowPeers() && ctl.isActiveTab('peers')"
-      torrent="ctl.scope.torrent"
+      ng-if="torrent && ctl.canShowPeers() && ctl.isActiveTab('peers')"
+      torrent="torrent"
       refresh="ctl.scope.refresh"
     ></torrent-details-peers-tab>
     <torrent-details-trackers-tab
-      ng-if="ctl.scope.torrent && ctl.canShowTrackers() && ctl.isActiveTab('trackers')"
-      torrent="ctl.scope.torrent"
+      ng-if="torrent && ctl.canShowTrackers() && ctl.isActiveTab('trackers')"
+      torrent="torrent"
       refresh="ctl.scope.refresh"
     ></torrent-details-trackers-tab>
   </div>

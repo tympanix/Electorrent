@@ -187,12 +187,12 @@ export const settingsService = ['$rootScope', '$bittorrent', 'notificationServic
 
     this.saveServer = function(...args) {
         const [ip, port, user, password, client] = args
-        if(args.length === 1) {
-            this.appendServer(args[0]);
-        } else {
-            this.appendServer(new Server(ip, port, user, password, client))
-        }
-        return this.saveAllSettings()
+        const server = args.length === 1 ? args[0] : new Server(ip, "http", port, user, password, client)
+        this.appendServer(server)
+        return this.saveAllSettings().catch((error: unknown) => {
+            this.removeServer(server)
+            throw error
+        })
     }
 
     this.removeServer = function(server) {

@@ -20,6 +20,8 @@ export class AddTorrentModalController {
     uploadOptions: TorrentUploadOptions
     isLoading: boolean
     activeTab: "general" | "files" = "general"
+    uploadError = ""
+    noFilesSelected = false
     private preserveUploadsOnHide: boolean
     private restoreUploadOptionsOnShow: boolean
 
@@ -42,6 +44,7 @@ export class AddTorrentModalController {
     }
 
     onShow() {
+        this.uploadError = ""
         if (this.restoreUploadOptionsOnShow) {
             this.restoreUploadOptionsOnShow = false
             return
@@ -58,6 +61,7 @@ export class AddTorrentModalController {
             configuredOptions || {},
         )
         this.activeTab = "general"
+        this.noFilesSelected = false
     }
 
     onHidden() {
@@ -72,9 +76,7 @@ export class AddTorrentModalController {
     }
 
     getCurrentTorrentUpload() {
-        if (this.scope.torrents) {
-            return this.scope.torrents.length && this.scope.torrents[0]
-        }
+        return this.scope.torrents?.[0]
     }
 
     getCurrentTorrentUploadLabel() {
@@ -87,9 +89,7 @@ export class AddTorrentModalController {
     }
 
     getCurrentTorrentUploadSize() {
-        const torrent = this.getCurrentTorrentUpload()
-        const metadata = torrent?.metadata
-        return metadata?.length || metadata?.files.reduce((size, file) => size + (file.length || 0), 0) || 0
+        return this.getCurrentTorrentUpload()?.metadata?.length
     }
 
     getCurrentTorrentUploadFiles() {
@@ -98,7 +98,7 @@ export class AddTorrentModalController {
 
     hasFilesTab() {
         return !!this.rootScope.$btclient?.features.uploadFileSelection
-            && !!this.getCurrentTorrentUploadFiles()?.length
+            && !!this.getCurrentTorrentUploadFiles()?.some(file => !file.padding)
     }
 
     switchTab(tab: "general" | "files") {
@@ -109,6 +109,7 @@ export class AddTorrentModalController {
     }
 
     updateFileSelection(selection?: BittorrentFileSelection[]) {
+        this.noFilesSelected = !!selection?.length && !selection.some(file => file.wanted)
         if (selection) {
             this.uploadOptions.fileSelection = selection
         } else {
@@ -122,6 +123,7 @@ export class AddTorrentModalController {
     }
 
     discardCurrentTorrent() {
+        if (this.isLoading) return
         this.scope.torrents.shift()
         if (this.scope.torrents.length === 0) {
             this.modalref.hideModal()
@@ -131,22 +133,30 @@ export class AddTorrentModalController {
     }
 
     async uploadCurrentTorrent() {
+        const torrent = this.getCurrentTorrentUpload()
+        if (!torrent || this.isLoading || this.noFilesSelected) return
         try {
             this.isLoading = true
-            const torrent = this.getCurrentTorrentUpload()
+            this.uploadError = ""
             if (torrent.type === 'file') {
                 await this.performTorrentUpload(torrent.data, torrent.filename, this.uploadOptions, torrent.sourcePath)
             } else {
                 await this.performTorrentURIUpload(torrent.uri, this.uploadOptions)
             }
+            if (this.getCurrentTorrentUpload() !== torrent) return
             this.scope.torrents.shift()
             if (this.scope.torrents.length === 0) {
                 this.modalref.hideModal()
             } else {
                 this.onShow()
             }
+        } catch (error) {
+            if (this.getCurrentTorrentUpload() === torrent) {
+                this.uploadError = error instanceof Error ? error.message : String(error)
+            }
         } finally {
             this.isLoading = false
+            this.scope.$applyAsync()
         }
     }
 

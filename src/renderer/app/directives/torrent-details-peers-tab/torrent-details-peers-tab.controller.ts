@@ -59,7 +59,9 @@ export class TorrentDetailsPeersTabController {
     this.scope.$watch(() => this.scope.peers, () => this.sortPeers())
     this.scope.$watchGroup(
       [() => this.scope.torrent, () => this.scope.refresh],
-      () => { void this.load() },
+      () => {
+        if (!this.scope.loading) void this.load()
+      },
     )
     this.scope.$watchGroup(
       [
@@ -118,17 +120,17 @@ export class TorrentDetailsPeersTabController {
         throw new Error("No torrent client is connected")
       }
       const data = await client.getTorrentDetailsPeers(torrent)
-      if (requestId !== this.requestId || this.scope.torrent !== torrent) {
+      if (requestId !== this.requestId || this.scope.torrent?.id !== torrent.id) {
         return
       }
       this.scope.peers = data || { items: [] }
       this.scope.loaded = true
     } catch (err) {
-      if (requestId === this.requestId && this.scope.torrent === torrent && !this.scope.loaded) {
+      if (requestId === this.requestId && this.scope.torrent?.id === torrent.id && !this.scope.loaded) {
         this.scope.error = err && err.message ? err.message : "Failed to load torrent peers"
       }
     } finally {
-      if (requestId === this.requestId && this.scope.torrent === torrent) {
+      if (requestId === this.requestId && this.scope.torrent?.id === torrent.id) {
         this.scope.loading = false
         this.scope.$evalAsync()
       }
