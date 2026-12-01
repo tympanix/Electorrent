@@ -56,12 +56,16 @@ export function initialise(initWindow: BrowserWindow, customUpdateUrl?: string) 
     setWindow(initWindow)
     updateUrl = app.isPackaged ? buildUpdateUrl(ENDPOINT, process.platform, version, process.arch) : null
     // The headless update tests serve their metadata and fixture from one loopback origin.
-    if (customUpdateUrl && app.commandLine.hasSwitch('test') && URL.canParse(customUpdateUrl)) {
-        const feed = new URL(customUpdateUrl)
-        if (['localhost', '127.0.0.1', '[::1]'].includes(feed.hostname) && ['http:', 'https:'].includes(feed.protocol)
-            && !feed.username && !feed.password) {
-            testFeedOrigin = feed.origin
-            updateUrl = feed.href
+    if (customUpdateUrl && app.commandLine.hasSwitch('test')) {
+        try {
+            const feed = new URL(customUpdateUrl)
+            if (['localhost', '127.0.0.1', '[::1]'].includes(feed.hostname) && ['http:', 'https:'].includes(feed.protocol)
+                && !feed.username && !feed.password) {
+                testFeedOrigin = feed.origin
+                updateUrl = feed.href
+            }
+        } catch {
+            logger.verbose('Ignoring invalid test update feed')
         }
     }
     useSquirrel = process.platform === 'win32' && !testFeedOrigin
