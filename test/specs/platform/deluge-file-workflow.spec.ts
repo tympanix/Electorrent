@@ -132,8 +132,17 @@ describe("native Deluge file workflow", function () {
             } else {
               const label = input === "advanced menu" ? "Add Torrent (Advanced)" : "Add Torrent"
               const fileMenu = $("//button[contains(@class, 'title-bar-menu-trigger') and normalize-space(.)='File']")
-              await fileMenu.click()
-              await $(`//button[contains(@class, 'title-bar-menu-item')]//*[normalize-space(.)='${label}']/parent::button`).click()
+              if (await fileMenu.isDisplayed()) {
+                await fileMenu.click()
+                await $(`//button[contains(@class, 'title-bar-menu-item')]//*[normalize-space(.)='${label}']/parent::button`).click()
+              } else {
+                await browser.electron.execute((electron, label) => {
+                  const menu = electron.Menu.getApplicationMenu()
+                  const item = menu?.getMenuItemById("file")?.submenu?.items.find(item => item.label === label)
+                  if (!item?.enabled) throw new Error(`Native File menu item unavailable: ${label}`)
+                  item.click(item, electron.BrowserWindow.getFocusedWindow(), {} as Electron.KeyboardEvent)
+                }, label)
+              }
             }
             if (review) await this.app.uploadTorrentModalVisible()
             else await torrent.waitForExist()
