@@ -111,7 +111,7 @@ describe("native Deluge file workflow", function () {
     if (directory) fs.rmSync(directory, { recursive: true, force: true })
   })
 
-  for (const input of ["file picker", "menu", "file launch", "drop", "modifier drop"] as const) {
+  for (const input of ["file picker", "menu", "advanced menu", "file launch", "drop", "modifier drop"] as const) {
     it(`${input} adds a torrent without reloading and supports removal`, async function () {
       const name = `Native ${input} ü`
       const filename = path.join(directory, `${name}.TORRENT`)
@@ -121,20 +121,22 @@ describe("native Deluge file workflow", function () {
       ])
       fs.writeFileSync(filename, bytes)
       const torrent = new Torrent({ hash: parseTorrent(bytes).infoHash, app: this.app })
-      const isDrop = input === "drop" || input === "modifier drop"
+      const review = input !== "drop" && input !== "menu"
       try {
-        if (input === "file picker" || input === "menu") {
+        if (input === "file picker" || input === "menu" || input === "advanced menu") {
           const dialog = await browser.electron.mock("dialog", "showOpenDialog")
           try {
             await dialog.mockResolvedValue({ canceled: false, filePaths: [filename] })
             if (input === "file picker") {
               await $("[data-role='add-torrent']").click()
             } else {
+              const label = input === "advanced menu" ? "Add Torrent (Advanced)" : "Add Torrent"
               const fileMenu = $("//button[contains(@class, 'title-bar-menu-trigger') and normalize-space(.)='File']")
               await fileMenu.click()
-              await $("//button[contains(@class, 'title-bar-menu-item')]//*[normalize-space(.)='Add Torrent']/parent::button").click()
+              await $(`//button[contains(@class, 'title-bar-menu-item')]//*[normalize-space(.)='${label}']/parent::button`).click()
             }
-            await this.app.uploadTorrentModalVisible()
+            if (review) await this.app.uploadTorrentModalVisible()
+            else await torrent.waitForExist()
           } finally {
             await dialog.mockRestore()
           }
@@ -184,8 +186,8 @@ describe("native Deluge file workflow", function () {
             await session.detach()
           }
         }
-        const paused = input === "modifier drop"
-        if (!isDrop || paused) {
+        const paused = input === "modifier drop" || input === "advanced menu"
+        if (review) {
           await this.app.uploadTorrentModalSubmit({ start: !paused })
           assert.isTrue(await torrent.isExisting(), "torrent must be visible when the dialog closes")
         }

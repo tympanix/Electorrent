@@ -81,8 +81,8 @@ export function createMenuActionHandler({
                 }
                 break;
             case "open-add-torrent":
-                electorrent.torrents.openFiles(true).then((files: Array<PendingTorrentUploadFile & { askUploadOptions?: boolean }>) => {
-                    files.forEach((item) => broadcastTorrentFile(item, true));
+                electorrent.torrents.openFiles(!!action.askUploadOptions).then((files: Array<PendingTorrentUploadFile & { askUploadOptions?: boolean }>) => {
+                    files.forEach((item) => broadcastTorrentFile(item, !!item.askUploadOptions));
                 }).catch((error: unknown) => {
                     $rootScope.$emit("notification", {
                         title: "Could not open torrent files",
