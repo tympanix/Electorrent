@@ -35,6 +35,18 @@ describe("upload file selection", function () {
     })
 
     torrent = await this.app.uploadTorrent({ filename: torrentPath, askUploadOptions: true })
+    const modal = await this.app.uploadTorrentModalVisible()
+    await modal.$("button=Files").click()
+    const summary = modal.$(".upload-selection-summary")
+    await eventually(() => summary.getText()).contains("6 of 6 selected")
+    const folder = modal.$("button[aria-label='Collapse documents']")
+    await folder.click()
+    await modal.$("button=Clear selection").click()
+    await eventually(() => summary.getText()).contains("0 of 6 selected")
+    await eventually(() => modal.$("button[type=submit]").isEnabled()).equals(false)
+    await modal.$("button=Select all").click()
+    await eventually(() => summary.getText()).contains("6 of 6 selected")
+    await modal.$("button[aria-label='Expand documents']").click()
     await this.app.uploadTorrentModalSubmit({ disabledFileIndexes: [0] })
     await torrent.waitForExist({ timeout: 20 * 1000 })
 

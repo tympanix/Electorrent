@@ -1,5 +1,6 @@
 import chai from "chai"
-import { $ } from "@wdio/globals"
+import { $, $$, browser } from "@wdio/globals"
+import { visibleBounds } from "../../e2e/geometry"
 import * as e2e from "../../e2e"
 import { eventually } from "../../e2e/eventually"
 import { configureSpec, getTestFixture } from "../../framework/fixture"
@@ -17,12 +18,49 @@ describe("settings", function () {
   })
 
   beforeEach(async function () {
-    this.timeout(10 * 1000)
+    this.timeout(20 * 1000)
     await this.app.openSettings()
   })
 
   it("settings page is visible", async function () {
     await this.app.settingsPageIsVisible()
+  })
+
+  it("keeps settings pages and save controls reachable after resizing", async function () {
+    this.timeout(90_000)
+    const initial = await browser.electron.execute(electron => {
+      const window = electron.BrowserWindow.getAllWindows().find(window => window.webContents.getURL().endsWith("/index.html"))
+      if (!window) throw new Error("App window not found")
+      return window.getBounds()
+    })
+    const resize = async (width: number, height: number) => {
+      const size = await browser.electron.execute((electron, width, height) => {
+        const window = electron.BrowserWindow.getAllWindows().find(window => window.webContents.getURL().endsWith("/index.html"))
+        if (!window) throw new Error("App window not found")
+        window.setSize(width, height)
+        return window.getContentBounds()
+      }, width, height)
+      await eventually(async () => (await visibleBounds(".app-content")).width).equals(size.width)
+    }
+    try {
+      for (const [width, height] of [[1280, 900], [900, 700], [640, 600]]) {
+        await resize(width, height)
+        for (const tab of ["connection", "layout", "general"]) {
+          await this.app.settingsGotoTab(tab)
+          const page = await visibleBounds("#page-settings")
+          const viewport = await visibleBounds(".app-content")
+          assert.isAtMost(page.y + page.height, viewport.y + viewport.height + 1, "settings fit below the native title bar")
+          const save = await visibleBounds("#page-settings .actions.footer .positive")
+          const cancel = await visibleBounds("#page-settings .actions.footer .deny")
+          assert.isAtMost(save.x + save.width, page.x + page.width, `${tab}: save inside viewport`)
+          assert.isAtMost(save.y + save.height, page.y + page.height, `${tab}: save above bottom edge`)
+          assert.isAtLeast(cancel.x, page.x, `${tab}: cancel inside viewport`)
+          await $("#page-settings .actions.footer .positive").waitForEnabled()
+        }
+      }
+    } finally {
+      await resize(initial.width, initial.height)
+    }
   })
 
   it("general settings tab is shown by default", async function () {
@@ -75,6 +113,7 @@ describe("settings", function () {
     const nextName = `Renamed ${Date.now()}`
     await this.app.renameSettingsServer(0, nextName)
     assert.equal(await this.app.getRenameSettingsServerValue(0), nextName)
+    assert.equal((await this.app.getSettingsServerNames())[0], nextName)
 
     await this.app.settingsSave()
     await this.app.torrentsPageIsVisible()
@@ -84,6 +123,7 @@ describe("settings", function () {
     await this.app.openSettings()
     await this.app.settingsGotoTab("servers")
     assert.equal(await this.app.getStoredServerName(0), nextName)
+    assert.equal((await this.app.getSettingsServerNames())[0], nextName)
   })
 
   it("can toggle background tray mode", async function () {
@@ -140,12 +180,18 @@ describe("settings", function () {
 
   it("can change the theme", async function () {
     await this.app.settingsGotoTab("general")
+    const gallerySearch = $(".deck-theme-search input")
+    await gallerySearch.setValue("new york baseball")
+    await eventually(() => $$(".deck-theme-preview").length).equals(2)
+    await $(".deck-theme-preview[aria-label='Choose NY Yankees theme']").waitForExist()
+    await gallerySearch.clearValue()
+    await eventually(() => $$(".deck-theme-preview").length).equals(38)
     const initialTheme = await this.app.getGeneralDropdownValue("Theme")
     const initialThemeHref = await this.app.getAppliedThemeHref()
     const availableThemes = this.app.getThemeOptions()
-    assert.deepEqual(availableThemes, ["System", "Light", "Dark"])
+    assert.includeMembers(availableThemes, ["System", "Paper", "Midnight", "Darkhand", "Terminal"])
     assert.include(availableThemes, initialTheme, `expected a supported theme, got: ${initialTheme}`)
-    const nextTheme = (initialThemeHref || "").includes("/dark.css") ? "Light" : "Dark"
+    const nextTheme = (initialThemeHref || "").includes("/dark.css") ? "Paper" : "Midnight"
 
     await this.app.selectGeneralDropdownValue("Theme", nextTheme)
     assert.equal(await this.app.getGeneralDropdownValue("Theme"), nextTheme)
@@ -166,16 +212,15 @@ describe("settings", function () {
     await this.app.torrentsPageIsVisible()
   })
 
-  it("save button returns to the torrents page", async function () {
+  it("save returns to the torrents page and preferences reopen", async function () {
     await this.app.settingsSave()
     await this.app.torrentsPageIsVisible()
+    await this.app.openSettings()
+    await this.app.settingsPageIsVisible()
   })
 
-  it("persists system startup preference", async function () {
-    if (process.platform === "linux") {
-      this.skip()
-    }
-
+  const startupTest = process.platform === "linux" ? it.skip : it
+  startupTest("persists system startup preference", async function () {
     await this.app.settingsGotoTab("general")
     const initialSystemStartup = await this.app.getGeneralDropdownValue("System Startup")
     const nextSystemStartup = initialSystemStartup === "Start" ? "Disabled" : "Start"

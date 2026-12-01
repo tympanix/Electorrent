@@ -213,8 +213,11 @@ describe("UI performance benchmark", function () {
         await invokeMockAction("generateMockedTorrents")
       }
     }
-    await eventually(async () => (await $$("#torrentTable tbody tr[data-id]").length) >= 20)
-      .equals(true, { interval: 1000, timeout: 60000 })
+    const seeded = BACKEND === "mock" ? 100 * Math.ceil(TORRENT_COUNT / 100) : TORRENT_COUNT
+    // The virtualized table includes one header in its accessible row count.
+    await eventually(async () => Number(await $("#torrentTable").getAttribute("aria-rowcount")))
+      .equals(seeded + 1, { interval: 1000, timeout: 60000 })
+    await $("#torrentTable tbody tr[data-id]").waitForDisplayed()
     await installInstrumentation()
     if (CPU_THROTTLE > 1) {
       const session = await rendererSession()
@@ -265,9 +268,9 @@ describe("UI performance benchmark", function () {
   it("measures row selection latency", async function () {
     this.timeout(5 * 60 * 1000)
     await resetInstrumentation()
-    const rows = await $$("#torrentTable tbody tr[data-id]")
     for (let index = 0; index < CLICK_COUNT; index += 1) {
-      await rows[index % (await rows.length)].click()
+      const controls = await $$("#torrentTable tbody tr[data-id] .terminal-row-check")
+      await controls[index % (await controls.length)].click()
     }
     results.phases.push(summarize("row-clicks", await collectInstrumentation()))
   })
@@ -284,9 +287,11 @@ describe("UI performance benchmark", function () {
   it("measures scrolling through the list", async function () {
     this.timeout(5 * 60 * 1000)
     await resetInstrumentation()
-    for (let step = 0; step < 10; step += 1) {
-      const rows = await $$("#torrentTable tbody tr[data-id]")
-      await rows[(await rows.length) - 1].scrollIntoView()
+    for (let step = 0; step <= 10; step += 1) {
+      await browser.execute((fraction) => {
+        const list = document.querySelector<HTMLElement>("#page-torrents .main-content")!
+        list.scrollTop = (list.scrollHeight - list.clientHeight) * fraction
+      }, step / 10)
       await browser.pause(300)
     }
     results.phases.push(summarize("scroll", await collectInstrumentation()))

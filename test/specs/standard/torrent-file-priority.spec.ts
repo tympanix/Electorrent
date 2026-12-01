@@ -14,8 +14,8 @@ describe("torrent file priority", function () {
   before(async function () {
     const filename = await createTorrentFile(tracker, {
       files: {
-        "first.bin": 100000,
-        "nested/second.bin": 100000,
+        "first-file-with-a-long-name-to-check-wrapping-in-a-narrow-details-column.bin": 100000,
+        "nested/second-file-with-a-long-name-to-check-wrapping-in-a-narrow-details-column.bin": 100000,
       },
       downloadSpeed: 1,
       uploadSpeed: 1,
@@ -52,8 +52,8 @@ describe("torrent file priority", function () {
     ;(await priorityCell.getCSSProperty("overflow-y")).value.should.equal("visible")
     ;(await priorityTableCell.getCSSProperty("overflow-y")).value.should.equal("visible")
     const filename = priorityTableCell.parentElement().$("[data-col='name'] .torrent-details-file-name > span")
-    ;(await filename.getCSSProperty("overflow-x")).value.should.equal("hidden")
-    ;(await filename.getCSSProperty("text-overflow")).value.should.equal("ellipsis")
+    ;(await filename.getCSSProperty("white-space")).value.should.equal("normal")
+    ;(await filename.getCSSProperty("overflow-wrap")).value.should.equal("anywhere")
 
     await dropdown.click()
     const item = dropdown.$(`[data-priority-id='${target.id}']`)

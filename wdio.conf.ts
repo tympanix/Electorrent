@@ -1,5 +1,9 @@
 import { browser } from '@wdio/globals'
 import { fileURLToPath } from 'node:url'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import electronBinary from 'electron'
 import { TEST_CLIENTS } from './test/clients'
 import ElectorrentTestService from './test/framework/service'
 import ElectorrentSpecReporter from './test/framework/spec-reporter'
@@ -39,18 +43,27 @@ const specReporterPath = fileURLToPath(new URL('./test/framework/spec-reporter.t
 function electronCapability(client: (typeof selectedClients)[number]): WebdriverIO.Capabilities {
     return {
         browserName: 'electron',
+        pageLoadStrategy: 'eager',
         'wdio:maxInstances': client.fixture ? concurrency : 1,
         'wdio:specs': client.specs ?? standardSpecs,
         'electorrent:client': client,
         'wdio:electronServiceOptions': {
-            ...useDistribution ? {} : { appEntryPoint: 'app/main.js' },
+            ...(process.env.ELECTORRENT_TEST_BINARY
+                ? { appBinaryPath: path.resolve(process.env.ELECTORRENT_TEST_BINARY) }
+                : useDistribution ? {} : { appBinaryPath: electronBinary as unknown as string }),
             appArgs: [
+                ...(useDistribution ? [] : [`--app=${process.env.ELECTORRENT_TEST_APP || path.resolve('.')}`]),
                 '--test',
+                // Tests must not open a real GitHub update dialog mid-workflow.
+                '-d',
                 ...(client.appArgs ?? []),
+                ...(process.argv.includes('--force-title-bar-menu') ? ['--force-title-bar-menu'] : []),
+                ...(process.env.ELECTORRENT_TEST_UPDATE_URL ? ['-d', `--update-url=${process.env.ELECTORRENT_TEST_UPDATE_URL}`] : []),
                 ...(useHeadless ? ['--headless'] : []),
             ],
         },
         'goog:chromeOptions': {
+            ...(process.env.ELECTORRENT_TEST_LAUNCHER ? { binary: process.env.ELECTORRENT_TEST_LAUNCHER } : {}),
             args: [
                 '--no-sandbox',
                 '--disable-dev-shm-usage',
@@ -66,14 +79,18 @@ function clientLabel(capabilities: WebdriverIO.Capabilities) {
     return (capabilities['electorrent:client'] as { key?: string } | undefined)?.key ?? 'unknown client'
 }
 
-async function quitElectronApp() {
-    await browser.electron.execute((electron) => {
-        electron.app.quit()
+let testElectronPid: number | undefined
 
-        setTimeout(() => {
-            electron.app.exit(0)
-        }, 1000).unref?.()
-    }).catch(() => undefined)
+async function quitElectronApp() {
+    if (!testElectronPid) return
+    // Only terminate the process identified through this test session's bridge.
+    // An inspector request during shutdown can wait forever after app.quit().
+    try {
+        process.kill(testElectronPid, 'SIGTERM')
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+    }
+    testElectronPid = undefined
 }
 
 export const config: WebdriverIO.Config = {
@@ -157,7 +174,7 @@ export const config: WebdriverIO.Config = {
     //
     // If you only want to run your tests until a specific amount of tests have failed use
     // bail (default is 0 - don't bail, run all tests).
-    bail: 1,
+    bail: 0,
     //
     // Set a base URL in order to shorten url command calls. If your `url` parameter starts
     // with `/`, the base url gets prepended, not including the path portion of your baseUrl.
@@ -170,10 +187,10 @@ export const config: WebdriverIO.Config = {
     //
     // Default timeout in milliseconds for request
     // if browser driver or grid doesn't send response
-    connectionRetryTimeout: 120_000,
+    connectionRetryTimeout: 30_000,
     //
     // Default request retries count
-    connectionRetryCount: 3,
+    connectionRetryCount: 1,
     //
     // Test runner services
     // Services take over a specific job you don't want to take care of. They enhance
@@ -199,7 +216,7 @@ export const config: WebdriverIO.Config = {
 
     //
     // The number of times to retry the entire specfile when it fails as a whole
-    specFileRetries: 3,
+    specFileRetries: 0,
     //
     // Delay in seconds between the spec file retry attempts
     specFileRetriesDelay: 3,
@@ -246,6 +263,12 @@ export const config: WebdriverIO.Config = {
      * @param  {object} execArgv list of string arguments passed to the worker process
      */
     onWorkerStart: function (cid, caps, specs, args) {
+        // Each spec gets a fresh profile; saved connections must not leak between workers.
+        const profile = mkdtempSync(path.join(process.env.ELECTORRENT_TEST_TMPDIR || tmpdir(), 'electorrent-test-'))
+        const chromeOptions = caps['goog:chromeOptions'] as { args?: string[] }
+        chromeOptions.args = (chromeOptions.args ?? []).filter((arg) =>
+            !arg.startsWith('--test-user-data-dir=') && !arg.startsWith('--user-data-dir='))
+        chromeOptions.args.push(`--test-user-data-dir=${profile}`, `--user-data-dir=${profile}`)
         const label = clientLabel(caps)
         workerClientLabels.set(cid, label)
         args.reporters = [[specReporterPath, {
@@ -280,7 +303,8 @@ export const config: WebdriverIO.Config = {
      * @param {Array.<String>} specs        List of spec file paths that are to be run
      * @param {object}         browser      instance of created browser/device session
      */
-    before: function () {
+    before: async function () {
+        await browser.setTimeout({ pageLoad: 30_000 })
         const overwriteBrowserCommand = browser.overwriteCommand as (
             commandName: string,
             customCommand: (...args: unknown[]) => unknown,
@@ -324,14 +348,20 @@ export const config: WebdriverIO.Config = {
     /**
      * Function to be executed before a test (in Mocha/Jasmine) starts.
      */
-    // beforeTest: function (test, context) {
-    // },
+    beforeTest: async function () {
+        if (browser.electron && !testElectronPid) {
+            testElectronPid = await browser.electron.execute(() => process.pid)
+        }
+    },
     /**
      * Hook that gets executed _before_ a hook within the suite starts (e.g. runs before calling
      * beforeEach in Mocha)
      */
-    // beforeHook: function (test, context, hookName) {
-    // },
+    beforeHook: async function () {
+        if (browser.electron && !testElectronPid) {
+            testElectronPid = await browser.electron.execute(() => process.pid)
+        }
+    },
     /**
      * Hook that gets executed _after_ a hook within the suite starts (e.g. runs after calling
      * afterEach in Mocha)
@@ -383,9 +413,8 @@ export const config: WebdriverIO.Config = {
      * @param {Array.<Object>} capabilities list of capabilities details
      * @param {Array.<String>} specs List of spec file paths that ran
      */
-    afterSession: async function () {
-        await quitElectronApp()
-    },
+    // The after hook closes Electron while its inspector is still connected.
+    // Do not send another inspector request after the session has ended.
     /**
      * Gets executed after all workers got shut down and the process is about to exit. An error
      * thrown in the onComplete hook will result in the test run failing.

@@ -6,8 +6,9 @@ import path from "node:path"
 import { App, Torrent } from "../e2e"
 import { DockerComposeService } from "../shared/compose"
 import { setupMochaHooks, waitUntil } from "../testutil"
+import { restartApplication } from "../shared/app.hook"
 import type { TestClient } from "../clients"
-import type { ElectorrentBridge } from "../../src/shared/ipc-contract"
+import type { ElectorrentBridge, ThemePreference } from "../../src/shared/ipc-contract"
 import { createDefaultSettings } from "../../src/shared/settings-defaults"
 
 export interface TestFixture {
@@ -38,7 +39,7 @@ export function getTestFixture(): TestFixture {
   return fixture
 }
 
-export function configureSpec(options: { login?: boolean, clearTorrents?: boolean } = {}) {
+export function configureSpec(options: { login?: boolean, clearTorrents?: boolean, theme?: ThemePreference } = {}) {
   setupMochaHooks()
 
   before(async function() {
@@ -50,18 +51,28 @@ export function configureSpec(options: { login?: boolean, clearTorrents?: boolea
     const userDataPath = await waitUntil(async () => {
         return await browser.electron.execute((electron) => electron.app.getPath("userData"))
     }, 10 * 1000)
+    const settings = createDefaultSettings()
+    if (options.theme) settings.ui.theme = options.theme
     await browser.execute((settings) => {
       const rendererWindow = window as unknown as Window & { electorrent: ElectorrentBridge }
-      return rendererWindow.electorrent.settings.saveAll(settings)
-    }, createDefaultSettings())
+      return rendererWindow.electorrent.bittorrent.disconnect()
+        .then(() => rendererWindow.electorrent.settings.saveAll(settings))
+    }, settings)
     fs.rmSync(path.join(userDataPath, "certs"), { recursive: true, force: true })
     await browser.execute(() => window.localStorage.clear())
-    await browser.refresh()
+    await restartApplication(this)
+
+    if (process.env.ELECTORRENT_TEST_REDUCED_MOTION === "1") {
+      const puppeteer = await browser.getPuppeteer()
+      const page = (await puppeteer.pages()).find(page => page.url().startsWith("file:"))
+      if (!page) throw new Error("Electron renderer page not found")
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }])
+    }
 
     current.app = new App()
     this.app = current.app
     this.backend = current.backend
-    this.retries(3)
+    this.retries(0)
     if (options.login !== false) {
       await current.app.login(current.client)
       await current.app.torrentsPageIsVisible()

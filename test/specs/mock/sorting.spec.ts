@@ -79,7 +79,8 @@ describe("mock torrent table sorting", function () {
   }
 
   async function getColumnHeader(columnName: string) {
-    const header = $(`//table[@id='torrentTable']//th[contains(normalize-space(.), '${columnName}')]`)
+    const label = columnName === "Name" ? "Torrent" : columnName
+    const header = $(`//table[@id='torrentTable']//th[contains(normalize-space(.), '${label}')]`)
     await header.waitForDisplayed()
     await header.waitForClickable()
     return header
@@ -104,43 +105,12 @@ describe("mock torrent table sorting", function () {
 
   async function getColumnValues(column: string) {
     await waitForMockRows(sortingScenario.length)
-    const cells = await $$(`#torrentTable tbody tr[data-id] td[data-col='${column}']`)
+    const cells = await $$(`#torrentTable tbody tr[data-id] td[data-col='${column}']${column === "decodedName" ? " .torrent-name-content" : ""}`)
     const values: string[] = []
     for (const cell of cells) {
       values.push((await cell.getText()).trim())
     }
     return values
-  }
-
-  async function getSelectedIds() {
-    const rows = await $$("#torrentTable tbody tr.active[data-id]")
-    const ids: string[] = []
-    for (const row of rows) {
-      ids.push(await row.getAttribute("data-id"))
-    }
-    return ids
-  }
-
-  async function expectSelectedIds(expected: string[]) {
-    await eventually(async () => (await getSelectedIds()).join(","))
-      .equals(expected.join(","))
-  }
-
-  async function shiftClick(row: ReturnType<typeof $>) {
-    await browser.actions([
-      browser.action("key")
-        .down(Key.Shift)
-        .pause(0)
-        .pause(0)
-        .pause(0)
-        .up(Key.Shift),
-      browser.action("pointer")
-        .pause(0)
-        .move({ origin: row, duration: 0 })
-        .down({ button: 0 })
-        .up({ button: 0 })
-        .pause(0),
-    ])
   }
 
   function parseBytes(value: string) {
@@ -149,26 +119,15 @@ describe("mock torrent table sorting", function () {
     return Number(match![1]) * byteUnits[match![2]]
   }
 
-  function parseProgress(value: string) {
-    const match = value.match(/^(.+?)\s+(\d+(?:\.\d+)?)%$/)
-    if (!match) {
-      return {
-        status: value,
-        progress: 0,
-      }
-    }
-    return {
-      status: match[1],
-      progress: Number(match[2]),
-    }
-  }
-
   async function getProgressRows() {
     await waitForMockRows(sortingScenario.length)
-    const cells = await $$("#torrentTable tbody tr[data-id] td[data-col='percent']")
+    const rows = await $$("#torrentTable tbody tr[data-id]")
     const values: Array<{ progress: number, status: string }> = []
-    for (const cell of cells) {
-      values.push(parseProgress((await cell.getText()).trim()))
+    for (const row of rows) {
+      values.push({
+        progress: Number.parseFloat(await row.$("td[data-col='percent']").getText()),
+        status: await row.$("td[data-col='statusMessage']").getText(),
+      })
     }
     return values
   }
@@ -199,42 +158,18 @@ describe("mock torrent table sorting", function () {
     }), "Expected at least one equal-progress group with different statuses")
   }
 
-  it("navigates the selected torrent with arrow keys", async function () {
+  it("extends the checked range with Shift+arrows and preserves it while browsing", async function () {
     const rows = await $$("#torrentTable tbody tr[data-id]")
-    const ids = await rows.map((row) => row.getAttribute("data-id"))
-
-    await rows[1].click()
-    await browser.keys([Key.ArrowDown])
-    await expectSelectedIds([ids[2]])
-
-    await browser.keys([Key.ArrowUp])
-    await expectSelectedIds([ids[1]])
-  })
-
-  it("extends the torrent selection with shift and arrow keys", async function () {
-    const rows = await $$("#torrentTable tbody tr[data-id]")
-    const ids = await rows.map((row) => row.getAttribute("data-id"))
-
-    await rows[2].click()
+    const ids = await rows.map(row => row.getAttribute("data-id"))
+    const selectedIds = async () => (await $$("#torrentTable tr.active[data-id]").map(row => row.getAttribute("data-id"))).join(",")
+    await rows[2].$(".terminal-row-check").click()
     await browser.keys([Key.Shift, Key.ArrowDown])
-    await expectSelectedIds(ids.slice(2, 4))
-
-    await browser.keys([Key.Shift, Key.ArrowDown])
-    await expectSelectedIds(ids.slice(2, 5))
-
+    await eventually(selectedIds).equals(ids.slice(2, 4).join(","))
     await browser.keys([Key.Shift, Key.ArrowUp])
-    await expectSelectedIds(ids.slice(1, 5))
-  })
-
-  it("collapses multiple selections from the directional edge", async function () {
-    const rows = await $$("#torrentTable tbody tr[data-id]")
-    const ids = await rows.map((row) => row.getAttribute("data-id"))
-
-    await rows[1].click()
-    await shiftClick(rows[3])
-    await expectSelectedIds(ids.slice(1, 4))
-    await browser.keys([Key.ArrowDown])
-    await expectSelectedIds([ids[4]])
+    await eventually(selectedIds).equals(ids.slice(1, 4).join(","))
+    await browser.keys(Key.ArrowUp)
+    await eventually(() => $("#torrentTable tr[aria-current='true']").getAttribute("data-id")).equals(ids[0])
+    await eventually(selectedIds).equals(ids.slice(1, 4).join(","))
   })
 
   it("sorts by size and persists that sort after restart", async function () {
