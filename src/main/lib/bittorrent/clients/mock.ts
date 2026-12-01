@@ -10,6 +10,7 @@ import type {
 } from "@shared/ipc-contract"
 import type { BittorrentRuntime } from "@main/lib/bittorrent/types"
 import type { TorrentActionItem } from "@shared/torrent-actions"
+import { app } from "electron"
 import parseTorrent from "parse-torrent"
 
 const PRIORITY_SKIP = 0
@@ -70,7 +71,7 @@ type MockTorrentInput = Partial<MockTorrent> & {
 }
 
 export class MockBittorrentRuntime implements BittorrentRuntime {
-    readonly additionalActions = ["addMockedTorrent", "clearMockedTorrents"]
+    readonly additionalActions = app.commandLine.hasSwitch("test") ? ["addMockedTorrent", "clearMockedTorrents"] : []
 
     readonly actions: TorrentActionItem[] = [
         { role: "start", label: "Start", action: "resume", icon: "play" },

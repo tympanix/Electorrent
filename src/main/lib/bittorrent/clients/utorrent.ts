@@ -14,6 +14,7 @@ import type { BittorrentRuntime } from '@main/lib/bittorrent/types'
 import type { TorrentActionItem } from '@shared/torrent-actions'
 
 export class UtorrentRuntime implements BittorrentRuntime {
+    readonly additionalActions = ["stop", "getprops"]
     readonly actions: TorrentActionItem[] = [
         { role: "start", label: "Start", action: "start", icon: "play" },
         { role: "stop", label: "Pause", action: "pause", icon: "pause" },

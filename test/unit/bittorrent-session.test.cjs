@@ -7,21 +7,24 @@ const path = require('node:path')
 const vm = require('node:vm')
 const ts = require('typescript')
 
-function loadManager(runtimes, settings = {}) {
+function loadModule(filename, modules) {
   const exports = {}
-  const compiled = ts.transpileModule(fs.readFileSync('src/main/lib/bittorrent/manager.ts', 'utf8'), {
+  const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText
-  const modules = {
+  vm.runInNewContext(compiled, { exports, require: name => modules[name] || require(name) })
+  return exports
+}
+
+function loadManager(runtimes, settings = {}) {
+  return loadModule('src/main/lib/bittorrent/manager.ts', {
     'geoip-country': {},
     '../logger': { warn() {} },
     '../settings': { getAllSettings: () => settings },
     '../torrent-source-file': require('../../src/main/lib/torrent-source-file.ts'),
     './registry': { createRuntime: () => runtimes.shift() },
     '@shared/torrent-actions': { withTorrentActionAccelerators: actions => actions },
-  }
-  vm.runInNewContext(compiled, { exports, require: name => modules[name] || require(name) })
-  return exports.bittorrentManager
+  }).bittorrentManager
 }
 
 function deferred() {
@@ -95,8 +98,6 @@ test('disconnect invalidates an in-flight connection without interrupting a newe
 test('torrent dispatch only calls supported controls or menu actions', async () => {
   const runtime = {
     actions: [{ label: 'Queue', menu: [{ action: 'queueTop' }] }],
-    additionalActions: ['addMockedTorrent'],
-    addMockedTorrent: (_ids, torrent) => torrent.name,
     connect: async () => connection,
     queueTop: ids => ids[0],
     pauseAll: () => 'paused',
@@ -106,6 +107,43 @@ test('torrent dispatch only calls supported controls or menu actions', async () 
   await manager.connect(sender, profile('queue'))
   assert.equal(await manager.invokeAction(sender, { action: 'queueTop', ids: ['first'] }), 'first')
   assert.equal(await manager.invokeAction(sender, { action: 'pauseAll' }), 'paused')
-  assert.equal(await manager.invokeAction(sender, { action: 'addMockedTorrent', args: [{ name: 'Example' }] }), 'Example')
   await assert.rejects(manager.invokeAction(sender, { action: 'getSnapshot' }), /Unsupported bittorrent action/)
+})
+
+test('toolbar Stop and the ratio-limit property refresh reach the µTorrent action transport', async () => {
+  const { UtorrentRuntime } = loadModule('src/main/lib/bittorrent/clients/utorrent.ts', {
+    '@main/lib/bittorrent/helpers': {},
+  })
+  const runtime = new UtorrentRuntime()
+  runtime.connect = async () => connection
+  runtime.doAction = (command, ids) => [command, ...ids]
+  const manager = loadManager([runtime])
+  await manager.connect(sender, { id: 'local', client: 'utorrent' })
+  for (const command of ['stop', 'getprops']) {
+    const result = await manager.invokeAction(sender, { action: command, ids: ['selected'] })
+    assert.deepEqual(result, [command, 'selected'])
+  }
+  await assert.rejects(manager.invokeAction(sender, { action: 'doAction' }), /Unsupported bittorrent action/)
+})
+
+test('mock fixture actions are available only in test sessions', async () => {
+  let testMode = false
+  const { MockBittorrentRuntime } = loadModule('src/main/lib/bittorrent/clients/mock.ts', {
+    electron: { app: { commandLine: { hasSwitch: name => testMode && name === 'test' } } },
+  })
+  for (testMode of [false, true]) {
+    const runtime = new MockBittorrentRuntime()
+    runtime.connect = async () => connection
+    runtime.addMockedTorrent = (_ids, torrent) => torrent.name
+    runtime.clearMockedTorrents = () => 'cleared'
+    const manager = loadManager([runtime])
+    await manager.connect(sender, { id: 'local', client: 'mock' })
+    const add = manager.invokeAction(sender, { action: 'addMockedTorrent', args: [{ name: 'example' }] })
+    const clear = manager.invokeAction(sender, { action: 'clearMockedTorrents' })
+    if (testMode) {
+      assert.deepEqual(await Promise.all([add, clear]), ['example', 'cleared'])
+    } else {
+      await Promise.all([add, clear].map(call => assert.rejects(call, /Unsupported bittorrent action/)))
+    }
+  }
 })
