@@ -7,6 +7,9 @@ toolsets:
   appimage: 1.0.3
 productName: Electorrent
 appId: com.github.tympanix.electorrent
+extraResources:
+  - from: build/png/256x256.png
+    to: electorrent.png
 files:
   - '!**/*.map'
 mac:
@@ -34,9 +37,10 @@ pkg:
 linux:
   icon: build/png
   category: Network;FileTransfer;P2P;
+  mimeTypes:
+    - x-scheme-handler/magnet
   desktop:
     entry:
-      MimeType: application/x-bittorrent;x-scheme-handler/magnet;
       Keywords: p2p;bittorrent;
   target:
     - snap
@@ -62,6 +66,7 @@ fileAssociations:
   - ext: torrent
     name: Bittorrent Document
     role: Viewer
+    mimeType: application/x-bittorrent
     description: Torrent Files
 afterPack: ./util/after-pack.js
 afterAllArtifactBuild: ./util/after-sign.js

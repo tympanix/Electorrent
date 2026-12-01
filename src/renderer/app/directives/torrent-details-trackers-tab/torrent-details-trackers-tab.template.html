@@ -8,21 +8,21 @@
       <p>{{ ctl.scope.error }}</p>
     </div>
   </div>
-  <div class="torrent-details-trackers-content torrent-details-table-content" ng-if="!ctl.scope.error && (!ctl.scope.loading || ctl.scope.loaded)">
+  <div class="torrent-details-trackers-content torrent-details-table-content" tabindex="0" role="region" aria-label="Torrent trackers, all fields fit this panel" ng-if="!ctl.scope.error && (!ctl.scope.loading || ctl.scope.loaded)">
   <table
     id="torrentDetailsTrackersTable"
     class="ui compact single line unstackable fixed torrent resize table torrent-details-table"
     data-role="torrent-details-trackers-table"
     rz-table
     rz-profile="ctl.scope.resizeProfile"
-    rz-mode="ctl.scope.resizeMode"
+    rz-mode="'OverflowResizer'"
     rz-options="ctl.scope.tableResizeOptions"
     rz-container=".torrent-details-trackers-content"
     columns="ctl.scope.columns"
   >
     <thead>
       <tr sorting mode="ctl.scope.resizeProfile" on-sort-change="ctl.changeSorting($event)" default-sort-key="url" default-sort-order="false" sort-key-prefix="torrent-details-trackers.sort-key" sort-order-prefix="torrent-details-trackers.sort-desc">
-        <th ng-repeat="column in ctl.scope.columns track by column.id" rz-col="column.id" sort-header sort-key="column.id">
+        <th ng-repeat="column in ctl.scope.columns track by column.id" rz-col="column.id" data-col="{{ column.id }}" sort-header sort-key="column.id">
           <span class="torrent-details-table-header-label">{{ column.label }}</span>
         </th>
         <th id="torrentDetailsTrackersActions" class="torrent-details-tracker-actions" ng-if="ctl.canManageTrackers()">Actions</th>
@@ -71,14 +71,14 @@
     <form id="torrent-tracker-form" class="ui form" ng-submit="ctl.saveTracker()">
       <div class="field">
         <label for="torrent-tracker-url">Tracker URL</label>
-        <input id="torrent-tracker-url" data-role="torrent-tracker-url" type="text" ng-model="ctl.scope.trackerUrl" placeholder="https://tracker.example/announce">
+        <input id="torrent-tracker-url" data-role="torrent-tracker-url" type="text" ng-model="ctl.scope.trackerUrl" ng-disabled="ctl.scope.saving" aria-describedby="torrent-tracker-error" placeholder="https://tracker.example/announce">
       </div>
-      <div class="ui negative message" ng-if="ctl.scope.mutationError"><p>{{ ctl.scope.mutationError }}</p></div>
+      <div id="torrent-tracker-error" class="ui negative message" role="alert" ng-if="ctl.scope.mutationError"><p>{{ ctl.scope.mutationError }}</p></div>
     </form>
   </div>
   <div class="actions">
     <button type="button" class="ui black button" ng-click="ctl.closeTrackerModal()">Cancel</button>
-    <button type="submit" form="torrent-tracker-form" class="ui green right labeled icon button" data-role="torrent-tracker-save" ng-disabled="ctl.scope.loading || !ctl.scope.trackerUrl">{{ ctl.scope.trackerModalAction }}<i class="checkmark icon"></i></button>
+    <button type="submit" form="torrent-tracker-form" class="ui green right labeled icon button" ng-class="{ loading: ctl.scope.saving }" data-role="torrent-tracker-save" ng-disabled="ctl.scope.saving || !ctl.scope.trackerUrl.trim()">{{ ctl.scope.trackerModalAction }}<i class="checkmark icon"></i></button>
   </div>
 </modal>
 
@@ -87,11 +87,11 @@
   <div class="header">Remove Tracker</div>
   <div class="content">
     <p>Remove tracker <strong>{{ ctl.removeTrackerUrl() }}</strong>?</p>
-    <div class="ui negative message" ng-if="ctl.scope.mutationError"><p>{{ ctl.scope.mutationError }}</p></div>
+    <div class="ui negative message" role="alert" ng-if="ctl.scope.mutationError"><p>{{ ctl.scope.mutationError }}</p></div>
   </div>
   <div class="actions">
     <button type="button" class="ui black deny button" ng-click="ctl.closeRemoveModal()">Cancel</button>
-    <button type="button" class="ui red right labeled icon button approve" data-role="torrent-tracker-remove-confirm" ng-click="ctl.removeTracker()" ng-disabled="ctl.scope.loading">Remove<i class="trash icon"></i></button>
+    <button type="button" class="ui red right labeled icon button" ng-class="{ loading: ctl.scope.saving }" data-role="torrent-tracker-remove-confirm" ng-click="ctl.removeTracker()" ng-disabled="ctl.scope.saving">Remove<i class="trash icon"></i></button>
   </div>
 </modal>
 

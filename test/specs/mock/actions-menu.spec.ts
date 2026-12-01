@@ -2,7 +2,7 @@ import chai from "chai"
 import { $, browser } from "@wdio/globals"
 import { eventually } from "../../e2e/eventually"
 import { waitForModalClose, waitForModalOpen } from "../../e2e/modal"
-import { configureSpec } from "../../framework/fixture"
+import { configureSpec, getTestFixture } from "../../framework/fixture"
 
 const assert: Chai.AssertStatic = chai.assert
 
@@ -63,6 +63,8 @@ describe("mock Actions menu", function () {
     const row = $("#torrentTable tbody tr[data-id]")
     await row.waitForClickable()
     await row.click()
+    assert.equal(await row.$(".terminal-row-check").getAttribute("aria-pressed"), "false")
+    await row.$(".terminal-row-check").click()
 
     await eventually(async () => (await getNativeAction("Start")).enabled).equals(true)
   })
@@ -110,6 +112,8 @@ describe("mock Actions menu", function () {
     const row = $("#torrentTable tbody tr[data-id]")
     await row.waitForClickable()
     await row.click()
+    const checkbox = row.$(".terminal-row-check")
+    if (await checkbox.getAttribute("aria-pressed") !== "true") await checkbox.click()
 
     const actionsMenu = $("//button[contains(@class, 'title-bar-menu-trigger') and normalize-space(.)='Actions']")
     await actionsMenu.waitForClickable()
@@ -142,13 +146,19 @@ describe("mock Actions menu", function () {
     await browser.keys("Enter")
     await waitForModalClose(modal)
 
+    const app = getTestFixture().app
+    await app.openSettings()
+    await app.settingsGotoTab("layout")
+    await app.setLayoutColumnEnabled("Label", true)
+    await app.settingsSave()
     const label = await $("#torrentTable tbody tr[data-id] td[data-col='label']").getText()
     assert.equal(label.trim(), "mock-label-1")
   })
 })
 
 async function openSetLabelModal() {
-  const row = $(`#torrentTable tbody tr[data-id='${"a".repeat(40)}']`)
+  await browser.keys("Escape")
+  const row = $(`#torrentTable tbody tr[data-id='${"a".repeat(40)}'] td[data-col='decodedName']`)
   await row.waitForClickable()
   const parentWindow = await browser.getWindowHandle()
   const existingWindowHandles = new Set(await browser.getWindowHandles())

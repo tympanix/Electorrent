@@ -1,3 +1,21 @@
 connection-form {
+    display: block;
+
+    .ui.form .connection-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 0 0 1em;
+    }
+
+    .ui.form .address-fields { grid-template-columns: minmax(0, 2fr) minmax(100px, 1fr); }
+    .ui.form .endpoint-fields { grid-template-columns: minmax(95px, 1fr) minmax(0, 2fr); }
+    .ui.form .connection-fields > .field { min-width: 0; margin: 0; }
+    .ui.form .field .ui.input { width: 100%; min-width: 0; }
+    .ui.form .field .ui.input input { min-width: 0; }
     .ui.welcome.form.loading::before { background: fadeout(@pageBackground, 25%); }
+
+    @media (max-width: 480px) {
+        .ui.form .connection-fields { grid-template-columns: 1fr; }
+    }
 }

@@ -11,14 +11,13 @@ const { assert } = chai
 const fixture = getTestFixture()
 const client = fixture.client
 const tracker = fixture.tracker
-const defaultColumnWidth = 250
 
 const builtInColumns = [
-  "Name",
+  "Torrent",
   "Size",
-  "Down",
-  "Up",
-  "Upload total",
+  "↓ Download",
+  "↑ Upload",
+  "Uploaded",
   "Progress",
   "Label",
   "Date Added",
@@ -87,13 +86,13 @@ describe("torrent columns", function () {
     assertSpeed((await torrent.getColumn("uploadSpeed")).trim())
   })
 
-  it("shows a sensible Upload total column value", async function () {
+  it("shows a sensible Uploaded column value", async function () {
     assert.match((await torrent.getColumn("uploaded")).trim(), /^\d+(?:\.\d+)? [KMGT]?B$/)
   })
 
   it("shows a sensible Progress column value", async function () {
     const progress = (await torrent.getColumn("percent")).trim()
-    assert.match(progress, /^[A-Za-z(): ]+(?: \d+(?:\.\d)?%)?$/)
+    assert.match(progress, /^\d+(?:\.\d)?%$/)
   })
 
   it("shows a sensible Peers column value", async function () {
@@ -181,6 +180,7 @@ describe("torrent columns", function () {
 
   it("gives newly enabled columns the default width", async function () {
     this.timeout(60 * 1000)
+    const defaultRatioWidth = (await $("#torrentTable th[data-col='ratio']").getSize()).width
 
     await this.app.openSettings()
     await this.app.settingsGotoTab("layout")
@@ -193,11 +193,11 @@ describe("torrent columns", function () {
     await resizeHandle.waitForDisplayed({ timeout: 10 * 1000 })
     await resizeHandle.waitForClickable({ timeout: 10 * 1000 })
     const initialNameWidth = (await nameHeader.getSize()).width
-    await resizeHandle.dragAndDrop({ x: 40, y: 0 })
+    await resizeHandle.dragAndDrop({ x: -40, y: 0 })
     await eventually(async () => (await nameHeader.getSize()).width)
       .satisfies(
-        `change by at least 10px from ${initialNameWidth}px`,
-        (width) => Math.abs(width - initialNameWidth) >= 10,
+        `shrink by at least 10px from ${initialNameWidth}px`,
+        (width) => initialNameWidth - width >= 10,
       )
 
     await this.app.openSettings()
@@ -206,9 +206,9 @@ describe("torrent columns", function () {
     await this.app.settingsSave()
     await this.app.torrentsPageIsVisible()
 
-    const ratioHeader = $("#torrentTable thead").$("th=Ratio")
+    const ratioHeader = $("#torrentTable thead th[data-col='ratio']")
     await ratioHeader.waitForDisplayed({ timeout: 10 * 1000 })
     await eventually(async () => (await ratioHeader.getSize()).width)
-      .satisfies("equal the default width", (width) => Math.abs(width - defaultColumnWidth) <= 1)
+      .satisfies("equal the default width", (width) => Math.abs(width - defaultRatioWidth) <= 1)
   })
 })

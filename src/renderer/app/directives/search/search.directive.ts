@@ -14,8 +14,10 @@ export class SearchDirective implements IDirective {
     constructor(private $rootScope: IRootScopeService) {}
 
     link(scope: IScope, element: IAugmentedJQuery) {
-        element.on("keyup", (event: JQuery.KeyUpEvent) => {
-            if (event.keyCode === 27) {
+        element.on("keydown", (event: JQuery.KeyDownEvent) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            if (!(element[0] as HTMLInputElement).value) {
                 (element[0] as HTMLInputElement).blur();
             }
         });

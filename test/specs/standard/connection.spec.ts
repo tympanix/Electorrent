@@ -11,7 +11,7 @@ const TORRENT_PAGE_FAILURE_TEST_TIMEOUT = HTTP_REQUEST_TIMEOUT + CONNECT_FAILURE
 const CONNECT_FAILURE_TEST_TIMEOUT = CONNECT_FAILURE_TIMEOUT + CONNECT_FAILURE_BUFFER + 10 * 1000
 const CONNECTION_SPEC_TIMEOUT = Math.max(CONNECT_FAILURE_TEST_TIMEOUT, TORRENT_PAGE_FAILURE_TEST_TIMEOUT)
 
-const { assert } = chai
+const assert: Chai.AssertStatic = chai.assert
 const fixture = getTestFixture()
 const client = fixture.client
 const backend = fixture.backend
@@ -67,6 +67,25 @@ describe("connection", function () {
 describe("connection authentication", function () {
   configureSpec({ login: false })
 
+  it("requires a host and client and keeps the custom port when restoring the path", async function () {
+    await this.app.welcomePageIsVisible()
+    const submit = $("#connection-submit")
+    assert.isFalse(await submit.isEnabled())
+    const port = $("#connection-port")
+    await $("#connection-host").setValue(client.host)
+    await port.setValue("48123")
+    assert.isFalse(await submit.isEnabled(), "a client is still required")
+    await $("#connection-client").click()
+    await $(`#connection-client-${client.clientId}`).click()
+    await submit.waitForEnabled()
+    const path = $("#connection-path")
+    const defaultPath = await path.getValue()
+    await path.setValue("/temporary-path")
+    await $("button[aria-label='Restore the client’s default path']").click()
+    await eventually(() => path.getValue()).equals(defaultPath)
+    assert.equal(await port.getValue(), "48123")
+  })
+
   it("shows a connection problem when username and password are wrong", async function () {
     this.timeout(15 * 1000)
 
@@ -83,7 +102,7 @@ describe("connection authentication", function () {
     }
     assert.equal(error.title, "Connection problem")
     assert.equal(error.message, "Incorrect username or password.")
-    await this.app.welcomePageIsVisible()
+    await this.app.settingsPageConnectionIsVisible()
   })
 })
 
@@ -129,7 +148,7 @@ describe("insecure tls connection", function () {
   configureSpec({ login: false })
 
   it("connects when certificate identity verification fails", async function () {
-    this.retries(3)
+    this.retries(0)
     await this.app.login({
       ...client,
       host: "127.0.0.1",
@@ -147,10 +166,10 @@ describe("tls connection host scheme", function () {
   configureSpec({ login: false })
 
   it("accepts a self-signed certificate when the host includes an https scheme", async function () {
-    this.retries(3)
+    this.retries(0)
     await this.app.login({
       ...client,
-      host: `https://${client.host}:${fixture.proxyPort}/`,
+      host: `https://localhost:${fixture.proxyPort}/`,
       https: false,
       port: 1,
     })
@@ -164,9 +183,10 @@ describe("tls connection", function () {
   configureSpec({ login: false })
 
   it("accepts a self-signed certificate", async function () {
-    this.retries(3)
+    this.retries(0)
     await this.app.login({
       ...client,
+      host: "localhost",
       https: true,
       port: fixture.proxyPort,
     })

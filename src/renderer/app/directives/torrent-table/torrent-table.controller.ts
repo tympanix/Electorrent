@@ -6,19 +6,16 @@ export class TorrentBodyController {
     columns: any[] = [];
     $template = "";
     $renderColumns: any[] = [];
-    $rows = new Set<{ render: () => void }>();
+    private readonly rows = new Set<() => void>();
     $link: (scope: IScope, cloneAttachFn?: (clonedElement: JQuery) => void) => JQuery;
 
     constructor(private $compile: ICompileService) {
         this.$link = () => $();
     }
 
-    subscribe(row: { render: () => void }) {
-        this.$rows.add(row);
-    }
-
-    unsubscribe(row: { render: () => void }) {
-        this.$rows.delete(row);
+    subscribe(render: () => void) {
+        this.rows.add(render);
+        return () => { this.rows.delete(render); };
     }
 
     renderTemplate() {
@@ -35,8 +32,6 @@ export class TorrentBodyController {
 
     render() {
         this.renderTemplate();
-        this.$rows.forEach((row) => {
-            row.render();
-        });
+        this.rows.forEach(render => render());
     }
 }

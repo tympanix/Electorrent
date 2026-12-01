@@ -6,9 +6,9 @@
   "main": "app/main.js",
   "license": "GPL-3.0",
   "scripts": {
-    "app": "electron app/main.js",
+    "app": "electron .",
     "app:debug": "NODE_ENV=test npm run app -- --force-title-bar-menu",
-    "app:mcp": "electron --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 app/main.js",
+    "app:mcp": "electron --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 .",
     "build": "npm run build:webpack -- --mode production --config-node-env production",
     "build:webpack": "webpack --config webpack.config.js",
     "build:watch": "webpack --config webpack.config.js --mode development --config-node-env development --watch",
@@ -19,9 +19,10 @@
     "prerelease": "npm run build",
     "release": "electron-builder",
     "version": "node ./scripts/sync-app-version.js && git add app/package.json",
-    "test": "wdio run ./wdio.conf.ts",
+    "test": "node scripts/run-tests.mjs",
     "smoketest": "npm test -- --client qbittorrent:latest --mochaOpts.grep \"torrent is stopped and resumed\" --headless",
-    "lint": "eslint ./src ./test ./wdio.conf.ts && tsc --build"
+    "lint": "eslint ./src ./test ./wdio.conf.ts && tsc --build",
+    "test:unit": "node --test test/unit/*.test.cjs"
   },
   "keywords": [
     "utorrent"
@@ -39,6 +40,7 @@
     "winreg": "^1.2.2"
   },
   "devDependencies": {
+    "@cypress/request": "^4.0.1",
     "@electorrent/xmlrpc": "^1.5.0",
     "@eslint/js": "^10.0.1",
     "@fontsource/lato": "^5.2.7",
@@ -75,7 +77,7 @@
     "angular-resource": "^1.8.2",
     "angular-table-resize": "^3.0.2",
     "angular-ui-sortable": "^0.19.0",
-    "axios": "^1.20.0",
+    "axios": "^1.21.1",
     "base64-js": "^1.2.0",
     "chai": "^4.2.0",
     "chai-as-promised": "^7.1.1",
@@ -94,10 +96,8 @@
     "form-data": "^4.0.4",
     "fuse.js": "^3.0.5",
     "globals": "^17.8.0",
-    "hoek": "^5.0.4",
     "html-loader": "^3.0.1",
     "html-webpack-plugin": "^5.6.7",
-    "import-glob-loader": "^1.1.0",
     "jquery": "^3.0.0",
     "jquery-ui-dist": "1.12.1",
     "less-loader": "^12.3.0",
@@ -108,9 +108,10 @@
     "mousetrap": "^1.6.2",
     "ng-infinite-scroll": "github:sroze/ngInfiniteScroll#1.3.4",
     "parse-torrent": "^9.1.5",
+    "postcss": "^8.5.24",
+    "postcss-value-parser": "^4.2.0",
     "puppeteer-core": "^24.43.1",
-    "qs": "^6.16.1",
-    "request": "^2.88.2",
+    "qs": "^6.17.1",
     "semver": "^5.7.2",
     "terser-webpack-plugin": "^5.6.1",
     "thread-loader": "^4.0.4",
@@ -132,9 +133,11 @@
   },
   "overrides": {
     "form-data": "$form-data",
+    "ip-address": "10.7.6",
     "@wdio/electron-service": {
       "webdriverio": "$webdriverio",
       "@wdio/globals": "$@wdio/globals"
     }
-  }
+  },
+  "productName": "Electorrent"
 }

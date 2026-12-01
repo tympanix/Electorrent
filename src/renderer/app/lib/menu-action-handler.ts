@@ -2,6 +2,7 @@ import { IScope } from "angular";
 import type { PendingTorrentUploadFile } from "@renderer/app/directives/add-torrent-modal/add-torrent-modal.directive";
 import type { ElectorrentRootScope } from "@renderer/app/types/root-scope";
 import type { MenuAction } from "@shared/ipc-contract";
+import { DEFAULT_CONTENT_SCALE, normalizeContentScale } from "@shared/content-scale";
 
 interface MenuActionHandlerOptions {
     $rootScope: ElectorrentRootScope;
@@ -41,6 +42,15 @@ export function createMenuActionHandler({
 
     return (action: MenuAction) => {
         switch (action.type) {
+            case "content-scale": {
+                const settings = settingsService.getAllSettings();
+                const current = normalizeContentScale(settings.ui.contentScale);
+                settings.ui.contentScale = action.change === "reset" ? DEFAULT_CONTENT_SCALE
+                    : normalizeContentScale(current + (action.change === "increase" ? 10 : -10));
+                $rootScope.$applyAsync();
+                void settingsService.saveAllSettings().catch((error: unknown) => console.error("Could not save content size", error));
+                break;
+            }
             case "show-settings":
                 $scope.$emit("show:settings");
                 break;
@@ -73,6 +83,14 @@ export function createMenuActionHandler({
             case "open-add-torrent":
                 electorrent.torrents.openFiles(!!action.askUploadOptions).then((files: Array<PendingTorrentUploadFile & { askUploadOptions?: boolean }>) => {
                     files.forEach((item) => broadcastTorrentFile(item, !!item.askUploadOptions));
+                }).catch((error: unknown) => {
+                    $rootScope.$emit("notification", {
+                        title: "Could not open torrent files",
+                        message: error instanceof Error ? error.message : String(error),
+                        type: "negative",
+                    });
+                }).finally(() => {
+                    $scope.$applyAsync();
                 });
                 break;
             case "paste-torrent-url":
@@ -83,6 +101,9 @@ export function createMenuActionHandler({
                 break;
             case "check-for-updates":
                 electorrent.updates.check(!!action.verbose);
+                break;
+            case "claim-torrent-files":
+                void electorrent.app.claimTorrentFiles();
                 break;
             case "connect-server":
                 {

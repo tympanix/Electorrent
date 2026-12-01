@@ -32,12 +32,36 @@ app-shell {
         min-width: 0;
     }
 
+    .title-bar:has(title-bar-menu) {
+        justify-content: space-between;
+        gap: 12px;
+        padding-inline: calc(env(titlebar-area-x, 0px) + 8px) max(24px, calc(100% - env(titlebar-area-width, 100%) + 12px));
+
+        title-bar-menu {
+            position: relative;
+            inset: auto;
+            flex: 0 0 auto;
+        }
+
+        .title-bar-server-name-anchor {
+            flex: 0 1 auto;
+            max-width: 40%;
+        }
+    }
+
     .title-bar-server-name {
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         pointer-events: none;
+    }
+
+    @media (max-width: 820px) {
+        .title-bar:has(title-bar-menu) .title-bar-menu-trigger {
+            min-width: 0;
+            padding-inline: clamp(4px, 1vw, 9px);
+        }
     }
 
     .title-bar-sync-connection-indicator {

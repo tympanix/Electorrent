@@ -5,11 +5,14 @@
         <title>Electorrent</title>
 
         <script>
-            const themeStylesheet = document.createElement("link");
-            themeStylesheet.rel = "stylesheet";
-            themeStylesheet.href = `css/themes/${window.electorrent.app.initialTheme}.css`;
-            themeStylesheet.setAttribute("ng-href", "css/themes/{{theme}}.css");
-            document.head.appendChild(themeStylesheet);
+            for (const theme of ["dark", "light"]) {
+                const stylesheet = document.createElement("link");
+                stylesheet.rel = "stylesheet";
+                stylesheet.href = `css/themes/${theme}.css`;
+                stylesheet.dataset.deckBaseTheme = theme;
+                stylesheet.media = theme === window.electorrent.app.initialTheme ? "all" : "not all";
+                document.head.appendChild(stylesheet);
+            }
         </script>
     </head>
     <body ready-broadcast>

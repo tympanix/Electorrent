@@ -2,21 +2,49 @@ import { TorrentActionList, TorrentClient, TorrentDetailsInfoSection, TorrentRat
 import { Torrent } from "@renderer/app/bittorrent/abstracttorrent";
 import { DelugeTorrent } from "./torrentd";
 import { addTorrentUrl, getSnapshot, getTorrentDetails, invokeAction, uploadTorrent } from "@renderer/app/bittorrent/ipc";
-import type { BittorrentTorrentDetailsData } from "@shared/ipc-contract";
+import type { BittorrentServerConfig, BittorrentTorrentDetailsData } from "@shared/ipc-contract";
 import { applyFreeDiskSpace } from "@renderer/app/bittorrent/free-disk-space";
 
 export class DelugeClient extends TorrentClient<DelugeTorrent> {
     public name = 'Deluge'
     public id = 'deluge'
-    async torrents(): Promise<TorrentUpdates> {
+    private previousSnapshot?: Record<string, Record<string, unknown>>
+    private snapshotRequest = 0
+
+    override async connect(server: BittorrentServerConfig): Promise<void> {
+        this.snapshotRequest++
+        this.previousSnapshot = undefined
+        await super.connect(server)
+    }
+
+    async torrents(fullupdate = false): Promise<TorrentUpdates> {
+        const request = ++this.snapshotRequest
         const data: Record<string, any> = await getSnapshot()
+        const current = data.torrents || {}
+        const previous = this.previousSnapshot
+        const full = fullupdate || !previous
+        const updated: DelugeTorrent[] = []
+
+        // Deluge returns the full library in one request. Keep that contract
+        // and only construct renderer models for entries that changed.
+        for (const hash of Object.keys(current)) {
+            const torrent = current[hash]
+            const old = previous?.[hash]
+            const keys = Object.keys(torrent)
+            if (full || !old || keys.some(key => torrent[key] !== old[key]) || Object.keys(old).length !== keys.length) {
+                updated.push(new DelugeTorrent(hash, torrent))
+            }
+        }
+        const deleted = !full ? Object.keys(previous).filter(hash => !Object.prototype.hasOwnProperty.call(current, hash)) : []
+        if (request === this.snapshotRequest) this.previousSnapshot = current
 
         return applyFreeDiskSpace({
+            sessionStats: data.stats || {},
             labels: Array.isArray(data.labels) ? data.labels : [],
-            all: Object.keys(data.torrents || {}).map((hash) => new DelugeTorrent(hash, data.torrents[hash])),
-            changed: [],
-            deleted: [],
-            dirty: true,
+            all: full ? updated : [],
+            changed: full ? [] : updated,
+            deleted,
+            dirty: full,
         }, data.freeDiskSpace)
     }
 
@@ -117,7 +145,7 @@ export class DelugeClient extends TorrentClient<DelugeTorrent> {
                 this.createTorrentDetailsField("upload-limit", "Upload Limit", toSpeedLimitBytes(info.uploadLimit), "speedLimit", { allowEmpty: true }),
                 this.createTorrentDetailsField("eta", "ETA", this.toEpochSeconds(info.eta), "eta"),
                 this.createTorrentDetailsField("active-time", "Active Time", this.toNumber(info.timeElapsed), "number"),
-                this.createTorrentDetailsField("seeding-time", "Seeding Time", this.toNumber(info.seedingTime), "number"),
+                this.createTorrentDetailsField("seeding-time", "Seed Time", this.toNumber(info.seedingTime), "number"),
                 this.createTorrentDetailsField("finished-time", "Finished Time", this.toNumber(info.finishedTime), "number"),
                 this.createTorrentDetailsField("remaining", "Remaining", this.toNumber(info.totalRemaining), "bytes"),
                 this.createTorrentDetailsField("payload-downloaded", "Payload Downloaded", this.toNumber(info.payloadDownloaded), "bytes"),
@@ -205,9 +233,13 @@ export class DelugeClient extends TorrentClient<DelugeTorrent> {
         },
     ]
 
+    private actionHeaderWithoutLabels?: TorrentActionList<DelugeTorrent>
+
     get actionHeader(): TorrentActionList<DelugeTorrent> {
-        return this.features.labels
-            ? this.baseActionHeader
-            : this.baseActionHeader.filter((action) => action.type !== "labels")
+        if (this.features.labels) {
+            return this.baseActionHeader
+        }
+        this.actionHeaderWithoutLabels ??= this.baseActionHeader.filter((action) => action.type !== "labels")
+        return this.actionHeaderWithoutLabels
     }
 }

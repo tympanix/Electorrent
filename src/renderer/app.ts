@@ -15,7 +15,7 @@ import {
 } from "@renderer/app/bittorrent"
 import { CLIENT_METADATA, type ClientId, type ClientMetadata } from "@shared/client-metadata"
 
-const torrentApp = angular.module("torrentApp", ["ngResource", "ngAnimate", "rzTable", "infinite-scroll", "hc.marked", "ui.sortable"]);
+const torrentApp = angular.module("torrentApp", ["ngResource", "ngAnimate", "rzTable", "hc.marked", "ui.sortable"]);
 
 // Configure the application
 torrentApp.config(['$animateProvider', '$compileProvider', function($animateProvider, $compileProvider) {
@@ -132,6 +132,8 @@ import { SettingsPageDirective } from "@renderer/app/directives/settings-page/se
 torrentApp.directive("settingsPage", SettingsPageDirective.getInstance())
 import { SettingsGeneralDirective } from "@renderer/app/directives/settings-general/settings-general.directive"
 torrentApp.directive("settingsGeneral", SettingsGeneralDirective.getInstance())
+import { ForestArtworkDirective } from "@renderer/app/directives/forest-artwork/forest-artwork.directive"
+torrentApp.directive("forestArtwork", ForestArtworkDirective.getInstance())
 import { SettingsConnectionDirective } from "@renderer/app/directives/settings-connection/settings-connection.directive"
 torrentApp.directive("settingsConnection", SettingsConnectionDirective.getInstance())
 import { ConnectionFormDirective } from "@renderer/app/directives/connection-form/connection-form.directive"
@@ -150,14 +152,16 @@ import { ServerSelectionDirective } from "@renderer/app/directives/server-select
 torrentApp.directive("serverSelection", ServerSelectionDirective.getInstance())
 import { TorrentsPageDirective } from "@renderer/app/directives/torrents-page/torrents-page.directive"
 torrentApp.directive("torrentsPage", TorrentsPageDirective.getInstance())
+import deckStatCards from "@renderer/app/directives/torrents-page/deck-stat-cards.template.html"
+import oceanInstruments from "@renderer/app/directives/torrents-page/ocean-instruments.template.html"
+torrentApp.directive("deckStatCards", () => ({ restrict: "E", template: deckStatCards }))
+torrentApp.directive("oceanInstruments", () => ({ restrict: "E", template: oceanInstruments }))
 import { TorrentSidebarDirective } from "@renderer/app/directives/torrent-sidebar/torrent-sidebar.directive"
 torrentApp.directive("torrentSidebar", TorrentSidebarDirective.getInstance())
 import { TorrentSidebarSectionDirective } from "@renderer/app/directives/torrent-sidebar/torrent-sidebar-section.directive"
 torrentApp.directive("torrentSidebarSection", TorrentSidebarSectionDirective.getInstance())
 import { ToggleDirective } from "@renderer/app/directives/checkbox/checkbox.directive"
 torrentApp.directive("toggle", ToggleDirective.getInstance())
-import { RepeatDoneDirective } from "@renderer/app/directives/repeat-done/repeat-done.directive"
-torrentApp.directive("repeatDone", RepeatDoneDirective.getInstance())
 import { ModalDirective } from "@renderer/app/directives/modal/modal.directive"
 torrentApp.directive("modal", ModalDirective.getInstance())
 import { ActionHeaderDirective } from "@renderer/app/directives/action-header/action-header.directive"
@@ -180,13 +184,16 @@ torrentApp.directive("sortHeader", SortHeaderDirective.getInstance())
 import { TorrentBodyDirective, TorrentRowDirective } from "@renderer/app/directives/torrent-table/torrent-table.directive"
 torrentApp.directive("torrentBody", TorrentBodyDirective.getInstance())
 torrentApp.directive("torrentRow", TorrentRowDirective.getInstance())
+import { TrackerFaviconDirective } from "@renderer/app/directives/tracker-favicon/tracker-favicon.directive"
+torrentApp.directive("trackerFavicon", TrackerFaviconDirective.getInstance())
+import { TableAutoFitDirective } from "@renderer/app/directives/torrent-table/table-auto-fit.directive"
+torrentApp.directive("rzTable", TableAutoFitDirective.getInstance())
 import { SearchDirective } from "@renderer/app/directives/search/search.directive"
 torrentApp.directive("search", SearchDirective.getInstance())
 import { TimeDirective } from "@renderer/app/directives/time/time.directive"
 torrentApp.directive("time", TimeDirective.getInstance())
-import { LimitBindDirective, LimitSourceDirective } from "@renderer/app/directives/limit/limit.directive"
-torrentApp.directive("limitBind", LimitBindDirective.getInstance())
-torrentApp.directive("limitSource", LimitSourceDirective.getInstance())
+import { LibraryWindowDirective } from "@renderer/app/directives/torrent-table/library-window.directive"
+torrentApp.directive("libraryWindow", ["$animate", $animate => new LibraryWindowDirective($animate)])
 import { RenameServerModalDirective } from "@renderer/app/directives/rename-server-modal/rename-server-modal.directive"
 torrentApp.directive("renameServerModal", RenameServerModalDirective.getInstance())
 import { UpdateModalDirective } from "@renderer/app/directives/update-modal/update-modal.directive"

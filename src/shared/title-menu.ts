@@ -143,6 +143,10 @@ export function deriveTitleMenu(state: TitleMenuState): TitleMenuItem[] {
         : [{ label: "No actions available", enabled: false }]
 
     const viewItems: TitleMenuItem[] = [
+        { label: "Increase Content Size (10%)", accelerator: "CmdOrCtrl+Plus", action: { type: "content-scale", change: "increase" } },
+        { label: "Decrease Content Size (10%)", accelerator: "CmdOrCtrl+-", action: { type: "content-scale", change: "decrease" } },
+        { label: "Reset Content Size (80%)", accelerator: "CmdOrCtrl+Alt+0", action: { type: "content-scale", change: "reset" } },
+        separator(),
         {
             label: "Reload",
             accelerator: "CmdOrCtrl+R",
@@ -193,6 +197,8 @@ export function deriveTitleMenu(state: TitleMenuState): TitleMenuItem[] {
             action: { type: "open-external", url: "https://github.com/tympanix/Electorrent" },
         },
         { label: "Check For Updates", action: { type: "check-for-updates", verbose: true } },
+        { label: "Make Electorrent Default for Torrent Files…", action: { type: "claim-torrent-files" } },
+        { label: "Contributors and Credits", action: { type: "open-external", url: "https://github.com/tympanix/Electorrent/blob/master/CREDITS.md" } },
     ]
 
     if (isDarwin) {

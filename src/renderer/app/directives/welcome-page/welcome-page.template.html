@@ -1,22 +1,14 @@
-<div id="page-welcome" class="wrapper">
-    <div class="ui middle aligned center aligned grid" style="height: 100%;">
-        <div class="narrow column">
+<main id="page-welcome" class="wrapper">
+    <section class="welcome-card" aria-labelledby="welcome-title">
+        <header class="welcome-heading">
+            <i class="server icon" aria-hidden="true"></i>
             <div>
-                <h2 class="ui image header">
-                    <div class="content">
-                        Welcome to Electorrent
-                    </div>
-                </h2>
-                <connection-form
-                    server="server"
-                    btclients="btclients"
-                    connecting="connecting"
-                    show-submit="true"
-                    show-labels="false"
-                    large="true"
-                    submit="connect()"
-                ></connection-form>
+                <h1 id="welcome-title">Connect a server</h1>
+                <p>Enter the connection details for your torrent client’s web interface.</p>
             </div>
-        </div>
-    </div>
-</div>
+        </header>
+        <connection-form server="server" btclients="btclients" connecting="connecting"
+                         show-submit="true" large="true" submit="connect()"></connection-form>
+        <p class="ui negative message" role="alert" ng-if="saveError">{{saveError}}</p>
+    </section>
+</main>

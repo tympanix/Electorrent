@@ -1,0 +1,1845 @@
+/* Deck dashboard language applied to Electorrent's native, feature-complete
+   Angular views. Keep all behavior in the existing components. */
+html[data-theme] {
+    color-scheme: light dark;
+    --deck-radius: 12px;
+    --deck-control-radius: 8px;
+    --deck-shadow: 0 14px 36px color-mix(in srgb, var(--bg) 25%, transparent);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme] body,
+html[data-theme] .main.wrapper,
+html[data-theme] .app-content,
+html[data-theme] #page-torrents {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+}
+
+html[data-theme] .title-bar {
+    height: 42px;
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .01em;
+}
+
+html[data-theme] .title-bar-server-name { color: var(--text); }
+
+html[data-theme] .torrent.sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+}
+
+html[data-theme] .torrent.sidebar .torrent-sidebar-toggle,
+html[data-theme] .torrent.sidebar .nav > li {
+    color: var(--muted) !important;
+    border-radius: var(--deck-control-radius) !important;
+    transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+html[data-theme] .torrent.sidebar .nav > li {
+    min-height: 48px;
+    margin: 4px 10px;
+    padding: 12px 13px;
+    border-left: 2px solid transparent;
+}
+
+html[data-theme] .torrent.sidebar .nav > li:hover,
+html[data-theme] .torrent.sidebar .nav > li.active {
+    color: var(--text) !important;
+    background: var(--cyan-soft) !important;
+}
+
+html[data-theme] .torrent.sidebar .nav > li.active {
+    border-left-color: var(--cyan);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 16%, transparent);
+}
+
+html[data-theme] .torrent.sidebar .torrent.sort.label {
+    min-width: 26px;
+    border: 1px solid var(--line) !important;
+    border-radius: 999px !important;
+    color: var(--muted) !important;
+    background: var(--surface-2) !important;
+    font: 600 10px/1.3 Inter, -apple-system, sans-serif;
+}
+
+html[data-theme] .main-panel { background: var(--bg); }
+
+html[data-theme] .action.header {
+    min-height: 56px;
+    padding: 9px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+}
+
+html[data-theme] .action.header.deck-control-strip {
+    position: relative;
+    min-height: 54px;
+    height: auto;
+    margin: 13px 0 0;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--deck-radius);
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--bg) 26%, transparent), inset 0 1px color-mix(in srgb, var(--text) 5%, transparent);
+    backdrop-filter: blur(18px);
+    line-height: normal;
+    white-space: normal;
+}
+
+html[data-theme] .deck-control-strip .deck-toolbar-left { display:flex; flex:1 1 auto; min-width:0; align-items:center; gap:9px; }
+html[data-theme] .deck-control-strip .deck-toolbar-left .actions.left { flex:0 1 auto; min-width:0; }
+html[data-theme] .deck-control-strip .deck-toolbar-search { flex:1 1 280px; min-width:170px; max-width:380px; }
+html[data-theme] .deck-control-strip .deck-toolbar-right { display:flex; flex:1 1 auto; min-width:0; align-items:center; justify-content:flex-end; gap:9px; }
+html[data-theme] .deck-control-strip .actions.right { display:flex; flex:0 0 auto; gap:9px; }
+html[data-theme] .deck-control-strip .ui.button {
+    min-height: 37px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--deck-control-radius) !important;
+    box-shadow: inset 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 2px 5px color-mix(in srgb, var(--bg) 25%, transparent) !important;
+    font-size: 11px;
+    font-weight: 700;
+    transition: transform .14s ease, border-color .14s ease, filter .14s ease;
+}
+html[data-theme] .deck-control-strip .ui.button:hover { transform: translateY(-1px); border-color: var(--cyan) !important; filter: brightness(1.08); }
+html[data-theme] .deck-control-strip .ui.green.button { color: var(--accent-fg, #071116) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--green) 88%, white), var(--green)) !important; }
+html[data-theme] .deck-control-strip .ui.red.button { color: var(--text) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 26%, var(--surface-2)), color-mix(in srgb, var(--danger) 13%, var(--surface))) !important; }
+html[data-theme] .deck-control-strip .ui.button:not(.green):not(.red) { color: var(--text) !important; background: linear-gradient(180deg, var(--surface-3), var(--surface-2)) !important; }
+html[data-theme] .deck-control-strip .deck-settings-button { width: 38px; flex: 0 0 38px; padding: 0 !important; }
+html[data-theme] .deck-control-strip .deck-settings-button .icon { margin: 0; }
+html[data-theme] .deck-control-strip .ui.input > input,
+html[data-theme] .deck-control-strip input.prompt {
+    min-height: 38px;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--deck-control-radius) !important;
+    color: var(--text) !important;
+    background: color-mix(in srgb, var(--surface-2) 84%, transparent) !important;
+    box-shadow: inset 0 2px 6px color-mix(in srgb, var(--bg) 23%, transparent) !important;
+    font-size: 10px;
+}
+html[data-theme] .deck-control-strip input::placeholder { color: var(--muted-2); }
+
+/* Deck-inspired transfer meters: luminous segmented track with a centered
+   percentage beneath it. Width remains owned by the live directive. */
+html[data-theme] .ui.torrent.progress.deck-progress {
+    --progress-color: var(--cyan);
+    display: grid;
+    grid-template-columns: minmax(32px, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    min-height: 24px;
+    margin: 0 !important;
+    overflow: visible;
+    color: var(--text);
+    background: transparent !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-variant-numeric: tabular-nums;
+}
+html[data-theme] .deck-progress-status {
+    display: block;
+    overflow: hidden;
+    min-width: 0;
+    color: var(--muted);
+    font: 550 9px/1.2 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html[data-theme] .deck-progress-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    grid-column: 1;
+    grid-row: 1;
+    height: 9px;
+    min-width: 0;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+        repeating-linear-gradient(90deg, transparent 0 8px, color-mix(in srgb, var(--line-strong) 45%, transparent) 8px 9px),
+        color-mix(in srgb, var(--bg) 74%, var(--surface-3)) !important;
+    border: 1px solid color-mix(in srgb, var(--line-strong) 62%, transparent);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 3px color-mix(in srgb, var(--bg) 65%, transparent), 0 1px 0 color-mix(in srgb, white 8%, transparent);
+}
+html[data-theme] .deck-special-progress { display: none; }
+html[data-theme] .deck-progress-track > .bar {
+    position: relative;
+    display: block;
+    height: 100%;
+    min-height: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: inherit !important;
+    background:
+        repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, white 22%, transparent) 7px 9px),
+        linear-gradient(180deg, color-mix(in srgb, var(--progress-color) 72%, white), var(--progress-color) 58%, color-mix(in srgb, var(--progress-color) 76%, var(--surface))) !important;
+    box-shadow: inset 0 1px color-mix(in srgb, white 52%, transparent), 0 0 10px color-mix(in srgb, var(--progress-color) 34%, transparent);
+    transition: width .35s cubic-bezier(.2,.7,.2,1);
+}
+html[data-theme] .deck-progress-track > .bar::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, white 62%, transparent) 49%, transparent 72%);
+    content: "";
+    transform: translateX(-120%);
+    animation: deck-progress-glint 2.6s ease-in-out infinite;
+    pointer-events: none;
+}
+html[data-theme] .deck-progress-value {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--text);
+    font: 650 9px/1 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: center;
+    white-space: nowrap;
+}
+html[data-theme] .deck-progress.blue { --progress-color: var(--cyan); }
+html[data-theme] .deck-progress.orange { --progress-color: var(--violet); }
+html[data-theme] .deck-progress.green,
+html[data-theme] .deck-progress.success { --progress-color: var(--green); }
+html[data-theme] .deck-progress.grey,
+html[data-theme] .deck-progress.disabled { --progress-color: var(--muted-2); }
+html[data-theme] .deck-progress.yellow { --progress-color: var(--amber); }
+html[data-theme] .deck-progress.red,
+html[data-theme] .deck-progress.error { --progress-color: var(--danger); }
+html[data-theme] .deck-progress.grey .deck-progress-track > .bar::after,
+html[data-theme] .deck-progress.disabled .deck-progress-track > .bar::after,
+html[data-theme] .deck-progress.yellow .deck-progress-track > .bar::after,
+html[data-theme] .deck-progress.red .deck-progress-track > .bar::after,
+html[data-theme] .deck-progress.error .deck-progress-track > .bar::after,
+html[data-theme] .deck-progress.success .deck-progress-track > .bar::after { animation: none; }
+html[data-theme="halloween"] .deck-progress-track { border-radius: 3px; }
+html[data-theme="christmas"] .deck-progress-track { border-radius: 3px; }
+html[data-theme="terminal"] .deck-progress-track { height: 10px; border-radius: 2px; }
+
+/* Holiday and special progress artwork from the Deck theme set. The native
+   fill width remains the source of truth for every SVG meter. */
+html[data-theme="halloween"] .deck-progress-track {
+    height: 22px;
+    overflow: visible;
+    border: 0;
+    background: transparent !important;
+    box-shadow: none;
+}
+html[data-theme="halloween"] .ui.torrent.progress.deck-progress {
+    grid-template-columns: minmax(32px, 1fr);
+    grid-template-rows: 22px auto;
+    gap: 1px;
+    min-height: 31px;
+}
+html[data-theme="halloween"] .deck-progress-value {
+    grid-column: 1;
+    grid-row: 2;
+    color: #dfe5de;
+    font-size: 8px;
+    text-align: center;
+}
+html[data-theme="halloween"] .deck-progress-track > .bar { display: none; }
+html[data-theme="halloween"] .deck-progress-potion {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px #0008);
+    pointer-events: none;
+}
+html[data-theme="christmas"] .deck-progress-track {
+    height: 24px;
+    overflow: visible;
+    border: 0;
+    background: transparent !important;
+    box-shadow: none;
+}
+html[data-theme="christmas"] .deck-progress-track > .bar { display: none; }
+html[data-theme="christmas"] .deck-progress-candy-cane {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 1px 1px #0008);
+    pointer-events: none;
+}
+html[data-theme="independence"] .deck-progress-track {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #fff8ed !important;
+}
+html[data-theme="independence"] .deck-progress-track > .bar { display: none; }
+html[data-theme="independence"] .deck-progress-flag {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+html[data-theme="terminal"] .deck-progress-track {
+    height: 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none;
+    color: var(--cyan);
+    font: 11px/14px "Deck CRT Mono", ui-monospace, monospace;
+}
+html[data-theme="terminal"] .deck-progress-track::before {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: var(--muted-2);
+    content: "[--------------------]";
+    white-space: nowrap;
+}
+html[data-theme="terminal"] .deck-progress-track > .bar {
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none;
+}
+html[data-theme="terminal"] .deck-progress-track > .bar::after {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: var(--cyan);
+    content: "[####################]";
+    font: inherit;
+    line-height: 14px;
+    white-space: nowrap;
+    animation: none;
+}
+/* Other Deck signature meters keep their engraved, liquid, or enamel finish. */
+html[data-theme="dark"] .deck-progress-track { height: 9px; border: 1px solid #65cfd65e; border-radius: 2px; }
+html[data-theme="dark"] .deck-progress-track > .bar {
+    border-radius: 1px !important;
+    background: repeating-linear-gradient(90deg, transparent 0 8px, #06182488 8px 10px), linear-gradient(180deg, #a2ffff, #39abbc) !important;
+}
+html[data-theme="light"] .deck-progress-track { height: 9px; padding: 1px; border: 1px solid #8aa5a6; border-radius: 1px; }
+html[data-theme="light"] .deck-progress-track > .bar { border-radius: 0 !important; background: repeating-linear-gradient(90deg, #315c65 0 3px, #56848b 3px 4px) !important; box-shadow: none; }
+html[data-theme="ocean"] .deck-progress-track { height: 10px; border: 1px solid #7ddeee66; border-radius: 999px; }
+html[data-theme="ocean"] .deck-progress-track > .bar { background: linear-gradient(180deg, #d7fcff, #6cdeec 35%, #197fbd) !important; box-shadow: inset 0 1px 0 #fff9, 0 0 9px #51d7ee88; }
+html[data-theme="forest"] .deck-progress-track { height: 9px; border: 1px solid #719b69; border-radius: 2px 8px; }
+html[data-theme="forest"] .deck-progress-track > .bar { border-radius: 1px 7px !important; background: repeating-linear-gradient(135deg, transparent 0 7px, #e1f2b52a 7px 8px), linear-gradient(180deg, #719e5c, #2e704b) !important; box-shadow: inset 0 1px #cce7aa, 0 1px 3px #23452155; }
+html[data-theme="sunset"] .deck-progress-track { height: 9px; border: 1px solid #cc998866; }
+html[data-theme="sunset"] .deck-progress-track > .bar { background: linear-gradient(90deg, #ac79ce, #eb927e 60%, #ffdb9b) !important; box-shadow: 0 0 10px #f8ac7355, inset 0 1px #ffe9cc99; }
+html[data-theme="st-patricks"] .deck-progress-track { height: 10px; padding: 1px; border: 1px solid #a28b4f; border-radius: 3px; }
+html[data-theme="st-patricks"] .deck-progress-track > .bar { border-radius: 1px !important; background: linear-gradient(180deg, #7bb88c, #26724e 50%, #165035) !important; box-shadow: inset 0 1px #d8d9a9, 0 0 5px #1d714755; }
+html[data-theme="new-year"] .deck-progress-track { height: 9px; border: 1px solid #92815f; border-radius: 3px; background: #07101b !important; }
+html[data-theme="new-year"] .deck-progress-track > .bar { background: linear-gradient(180deg, #fff0bd, #c7a45d 55%, #967137) !important; box-shadow: inset 0 1px #fff9, 0 0 10px #d1aa5b44; }
+html[data-theme="yankees"] .deck-progress-track > .bar { background: repeating-linear-gradient(90deg, #c5d6ed 0 7px, #fff 7px 8px) !important; }
+html[data-theme="giants"] .deck-progress-track > .bar { background: linear-gradient(90deg, #86baff, #c6ddff) !important; }
+html[data-theme="knicks"] .deck-progress-track > .bar { background: linear-gradient(90deg, #ffad66, #ffcf98) !important; }
+@keyframes deck-progress-glint { 65%, 100% { transform: translateX(160%); } }
+
+html[data-theme] .action.header .actions { gap: 8px; }
+html[data-theme] .action.header .ui.button {
+    min-height: 38px;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--deck-control-radius) !important;
+    box-shadow: none !important;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+html[data-theme] .action.header .ui.button:not(.green):not(.red):not(.primary) {
+    color: var(--text) !important;
+    background: var(--surface-2) !important;
+}
+
+html[data-theme] .action.header .ui.button:hover { border-color: var(--cyan) !important; }
+html[data-theme] .action.header .ui.green.button { color: var(--accent-fg, #041416) !important; background: var(--green) !important; }
+html[data-theme] .action.header .ui.red.button { color: var(--text) !important; background: color-mix(in srgb, var(--danger) 25%, var(--surface-2)) !important; }
+html[data-theme] .action.header .ui.primary.button { color: var(--accent-fg, #041416) !important; background: var(--cyan) !important; border-color: var(--cyan) !important; }
+
+html[data-theme] .action.header .ui.input > input,
+html[data-theme] .action.header input.prompt {
+    min-height: 38px;
+    border: 1px solid var(--line) !important;
+    border-radius: var(--deck-control-radius) !important;
+    color: var(--text) !important;
+    background: var(--surface-2) !important;
+    font-size: 11px;
+}
+
+html[data-theme] .action.header input::placeholder { color: var(--muted-2); }
+
+html[data-theme] .deck-overview {
+    flex: 0 0 auto;
+    padding: 22px 24px 0;
+    background: var(--bg);
+}
+
+html[data-theme] .deck-overview-heading,
+html[data-theme] .deck-library-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+html[data-theme] .deck-eyebrow,
+html[data-theme] .deck-stat-copy > span,
+html[data-theme] .deck-library-count > span {
+    color: var(--muted-2);
+    font: 700 9px/1.4 Inter, -apple-system, sans-serif;
+    letter-spacing: .12em;
+}
+
+html[data-theme] .deck-eyebrow { display: flex; align-items: center; gap: 8px; }
+html[data-theme] .deck-live-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--green) 55%, transparent);
+}
+
+html[data-theme] .deck-overview-heading h1 {
+    margin: 4px 0 2px;
+    color: var(--text);
+    font-size: clamp(20px, 2.2vw, 28px);
+    font-weight: 720;
+    letter-spacing: -.045em;
+    line-height: 1.15;
+}
+
+html[data-theme] .deck-overview-heading h1 em { color: var(--cyan); font-style: normal; }
+html[data-theme] .deck-overview-heading p,
+html[data-theme] .deck-library-heading p {
+    margin: 0;
+    color: var(--muted-2);
+    font-size: 10px;
+}
+
+html[data-theme] .deck-library-count {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+}
+
+html[data-theme] .deck-library-count strong {
+    color: var(--text);
+    font: 650 25px/1 Inter, -apple-system, sans-serif;
+    letter-spacing: -.05em;
+}
+
+html[data-theme] .deck-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px;
+    margin-top: 17px;
+}
+
+html[data-theme] .deck-stat-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 88px;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--deck-radius);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--surface-2) 75%, var(--surface)), var(--surface));
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--bg) 15%, transparent);
+}
+
+html[data-theme] .deck-stat-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--cyan) 30%, var(--line));
+    border-radius: 10px;
+    color: var(--cyan);
+    background: var(--cyan-soft);
+}
+
+html[data-theme] .deck-stat-icon .icon { margin: 0; opacity: 1; }
+html[data-theme] .deck-stat-copy { display: grid; min-width: 0; gap: 3px; }
+html[data-theme] .deck-stat-copy > span { font-size: 8px; }
+html[data-theme] .deck-stat-copy > strong {
+    overflow: hidden;
+    color: var(--text);
+    font-size: clamp(13px, 1.4vw, 18px);
+    font-weight: 680;
+    letter-spacing: -.035em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html[data-theme] .deck-stat-copy > small { overflow: hidden; color: var(--muted-2); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] .deck-stat-accent { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--cyan); opacity: .6; }
+html[data-theme] .deck-stat-upload .deck-stat-icon { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 30%, var(--line)); background: color-mix(in srgb, var(--violet) 12%, transparent); }
+html[data-theme] .deck-stat-upload .deck-stat-accent { background: var(--violet); }
+html[data-theme] .deck-stat-library .deck-stat-icon { color: var(--green); border-color: color-mix(in srgb, var(--green) 30%, var(--line)); background: color-mix(in srgb, var(--green) 12%, transparent); }
+html[data-theme] .deck-stat-library .deck-stat-accent { background: var(--green); }
+html[data-theme] .deck-stat-storage .deck-stat-icon { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 30%, var(--line)); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+html[data-theme] .deck-stat-storage .deck-stat-accent { background: var(--amber); }
+
+html[data-theme] .deck-library-heading { margin-top: 21px; padding-bottom: 11px; }
+html[data-theme] .deck-library-heading h2 { margin: 0 0 3px; color: var(--text); font-size: 15px; font-weight: 680; letter-spacing: -.02em; }
+html[data-theme] .deck-library-heading h2 span { margin-left: 5px; color: var(--cyan); font: 600 11px Inter, -apple-system, sans-serif; }
+html[data-theme] .deck-live-status { display: flex; align-items: center; gap: 7px; color: var(--muted-2); font: 700 8px Inter, -apple-system, sans-serif; letter-spacing: .1em; }
+
+html[data-theme] .main-content { padding: 0 24px 16px; }
+html[data-theme] #torrentTable.ui.table {
+    width: max-content !important;
+    min-width: 100%;
+    max-width: none;
+    table-layout: auto !important;
+    color: var(--text);
+    background: transparent;
+    border-collapse: separate;
+    border-spacing: 0 5px;
+    font-size: 11px;
+}
+html[data-theme] .main-content { overflow-x: auto !important; }
+html[data-theme] #torrentTable .torrent-name-content {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-theme] #torrentTable thead th {
+    padding: 9px 8px !important;
+    text-align: center !important;
+    color: var(--muted-2) !important;
+    background: transparent !important;
+    border: 0 !important;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+html[data-theme] #torrentTable tbody tr { color: var(--text); }
+html[data-theme] #torrentTable tbody tr td {
+    padding: 10px 8px !important;
+    text-align: center;
+    color: var(--text) !important;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--surface) !important;
+    border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important;
+    transition: background-color .15s ease;
+}
+html[data-theme] #torrentTable tbody tr td[data-col="decodedName"] { text-align: left; }
+html[data-theme] #torrentTable tbody tr td .deck-progress { margin-inline: auto; }
+html[data-theme] #torrentTable .deck-progress-value { font-size: 10px; font-weight: 700; }
+html[data-theme] #torrentTable tbody tr td:first-child { border-left: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important; border-radius: 9px 0 0 9px; }
+html[data-theme] #torrentTable tbody tr td:last-child { border-right: 1px solid color-mix(in srgb, var(--line) 72%, transparent) !important; border-radius: 0 9px 9px 0; }
+html[data-theme] #torrentTable tbody tr:hover td,
+html[data-theme] #torrentTable tbody tr.active td { background: color-mix(in srgb, var(--cyan) 9%, var(--surface)) !important; }
+html[data-theme] #torrentTable tbody tr.active td { border-color: color-mix(in srgb, var(--cyan) 38%, var(--line)) !important; }
+
+// Shared status rail structure from Deluge Deck's dashboard-polish.css.
+// Theme materials below supply each theme's colors, borders and ornaments.
+html[data-theme] .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 18px;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--bg) 28%, transparent);
+    font: 500 10px/1 "DM Mono", ui-monospace, monospace;
+}
+html[data-theme] .status-bar > * { margin: 0; }
+html[data-theme] .status-bar > span { display: flex; align-items: center; gap: 7px; white-space: nowrap; flex-shrink: 0; }
+html[data-theme] .status-bar svg { width: 13px; height: 13px; flex: none; fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme] .status-bar .status-free-space {
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted-2);
+    background: var(--surface-2);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+html[data-theme] .status-free-space strong { color: var(--text); font-weight: 700; }
+html[data-theme] .status-bar .status-rail-spacer { flex: 1; }
+html[data-theme] .status-bar .status-ip { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); }
+html[data-theme] .status-dot { width: 7px; height: 7px; display: inline-block; flex: none; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 20%, transparent); }
+html[data-theme] .status-dot.live { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 23%, transparent), 0 0 14px color-mix(in srgb, var(--green) 60%, transparent); }
+
+html[data-theme] .torrent.table .ui.label,
+html[data-theme] .torrent-table-label-chip {
+    color: var(--text) !important;
+    background: var(--surface-3) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+}
+
+html[data-theme] .ui.modal,
+html[data-theme] .ui.segment,
+html[data-theme] .ui.card,
+html[data-theme] .ui.menu {
+    border-color: var(--line) !important;
+    border-radius: var(--deck-radius) !important;
+}
+html[data-theme] .ui.dropdown,
+html[data-theme] .ui.input input,
+html[data-theme] .ui.form textarea,
+html[data-theme] .ui.form input:not([type]),
+html[data-theme] .ui.selection.dropdown {
+    border-color: var(--line) !important;
+    border-radius: var(--deck-control-radius) !important;
+}
+html[data-theme] .ui.modal,
+html[data-theme] .ui.modal > .header,
+html[data-theme] .ui.modal > .content,
+html[data-theme] .ui.modal > .actions,
+html[data-theme] .ui.segment,
+html[data-theme] .ui.card,
+html[data-theme] .ui.menu,
+html[data-theme] .ui.dropdown,
+html[data-theme] .ui.selection.dropdown,
+html[data-theme] .ui.input input,
+html[data-theme] .ui.form textarea,
+html[data-theme] .ui.form input:not([type]) {
+    color: var(--text) !important;
+    background-color: var(--surface) !important;
+}
+html[data-theme] .ui.modal > .header,
+html[data-theme] .ui.modal > .actions { border-color: var(--line) !important; }
+html[data-theme] .ui.dropdown .menu { border-color: var(--line) !important; background: var(--surface) !important; box-shadow: var(--deck-shadow) !important; }
+html[data-theme] .ui.dropdown .menu > .item { color: var(--text) !important; }
+html[data-theme] .ui.dropdown .menu > .item:hover,
+html[data-theme] .ui.dropdown .menu > .item.active { background: var(--surface-2) !important; }
+html[data-theme] .ui.modal .header,
+html[data-theme] .ui.card .header { color: var(--text) !important; }
+html[data-theme] .ui.modal .description,
+html[data-theme] .ui.modal .content p,
+html[data-theme] .ui.card .description { color: var(--muted) !important; }
+
+html[data-theme] :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* Deck composition: textured theme backdrops, quick-add navigation and live
+   sparklines. Artwork is local to Electorrent and selected by its active theme. */
+html[data-theme] #page-torrents,
+html[data-theme] #page-torrents .main-panel { min-height: 0; }
+html[data-theme] .main-panel { position: relative; }
+html[data-theme] .main-panel::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background: var(--deck-art, none) center / cover fixed;
+    content: "";
+    opacity: .2;
+    pointer-events: none;
+}
+html[data-theme] .main-panel > * { position: relative; z-index: 1; }
+html[data-theme] .deck-sidebar-add {
+    margin: 5px 10px 15px !important;
+    width: calc(100% - 20px) !important;
+    min-height: 38px !important;
+    padding: 9px !important;
+    color: var(--accent-fg, #071116) !important;
+    background: var(--cyan) !important;
+    border: 1px solid color-mix(in srgb, var(--cyan) 70%, var(--line)) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 5px 18px color-mix(in srgb, var(--cyan) 16%, transparent) !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+}
+html[data-theme] .deck-sidebar-caption {
+    padding: 0 16px 7px;
+    color: var(--muted-2);
+    font: 700 8px/1.4 Inter, -apple-system, sans-serif;
+    letter-spacing: .15em;
+}
+html[data-theme] .deck-stat-card { isolation: isolate; }
+html[data-theme] .deck-stat-card > *:not(.deck-stat-chart):not(.deck-stat-accent) { z-index: 1; }
+html[data-theme] .deck-stat-chart {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    width: 36%;
+    height: 23px;
+    overflow: visible;
+    opacity: .7;
+}
+html[data-theme] .deck-stat-chart polyline {
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+html[data-theme] .deck-stat-upload .deck-stat-chart polyline { stroke: var(--violet); }
+html[data-theme] .deck-stat-copy { padding-bottom: 12px; }
+html[data-theme] .deck-theme-name { margin-left: 8px; color: var(--cyan); }
+html[data-theme] .deck-overview { background: color-mix(in srgb, var(--bg) 76%, transparent); }
+html[data-theme] .action.header { backdrop-filter: blur(16px); }
+html[data-theme] .status-bar { backdrop-filter: blur(14px); }
+html[data-theme] #torrentTable thead { position: sticky; top: 0; z-index: 3; }
+// Per-cell backdrop filters multiply compositor surfaces as the library grows.
+// Keep the themed cell backgrounds without allocating a blur surface per cell.
+html[data-theme] #torrentTable tbody tr td { backdrop-filter: none; }
+html[data-theme] #torrentTable.ui.table th .rz-handle {
+    z-index: 5;
+    top: 2px;
+    right: 0;
+    bottom: 2px;
+    width: 14px;
+    height: auto;
+    opacity: 1;
+    cursor: col-resize !important;
+    touch-action: none;
+}
+html[data-theme] #torrentTable.ui.table th .rz-handle::after {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    bottom: 4px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--cyan, #fff);
+    box-shadow: 0 0 0 1px var(--surface), 0 0 7px color-mix(in srgb, var(--cyan, #fff) 75%, transparent);
+    content: "";
+    transition: background .14s ease, box-shadow .14s ease, transform .14s ease;
+    pointer-events: none;
+}
+html[data-theme] #torrentTable.ui.table th .rz-handle:hover::after,
+html[data-theme] #torrentTable.ui.table th .rz-handle.rz-handle-active::after {
+    background: var(--amber, var(--cyan, #fff));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber, var(--cyan, #fff)) 32%, transparent), 0 0 11px color-mix(in srgb, var(--amber, var(--cyan, #fff)) 82%, transparent);
+    transform: scaleX(1.25);
+}
+html[data-theme] #torrentTable.ui.table th .rz-handle.rz-handle-active::after { background: var(--amber, var(--cyan, #fff)); }
+html[data-theme] .main-content { scrollbar-color: var(--line-strong) transparent; }
+html[data-theme] .deck-command-backdrop {
+    position: fixed;
+    z-index: 2000;
+    inset: 0;
+    display: grid;
+    place-items: start center;
+    padding: min(18vh, 150px) 20px 20px;
+    background: color-mix(in srgb, #000 62%, transparent);
+    backdrop-filter: blur(8px);
+}
+html[data-theme] .deck-command-palette {
+    width: min(520px, 100%);
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 28px 80px #0009;
+}
+html[data-theme] .deck-command-search { display: flex; align-items: center; gap: 11px; padding: 16px 18px; color: var(--muted); border-bottom: 1px solid var(--line); }
+html[data-theme] .deck-command-search .icon { margin: 0; }
+html[data-theme] .deck-command-search input { width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; font: 14px Inter, -apple-system, sans-serif; }
+html[data-theme] .deck-command-list { display: grid; gap: 3px; padding: 8px; }
+html[data-theme] .deck-command-list button { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 8px; color: var(--text); background: transparent; text-align: left; cursor: pointer; }
+html[data-theme] .deck-command-list button:hover,
+html[data-theme] .deck-command-list button:focus-visible { color: var(--text); background: var(--surface-2); }
+html[data-theme] .deck-command-list .icon { width: 15px; margin: 0; color: var(--cyan); }
+html[data-theme] .deck-command-list button span { flex: 1; }
+html[data-theme] .deck-command-list kbd,
+html[data-theme] .deck-command-hint kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: var(--surface-2); font: 10px Inter, sans-serif; }
+html[data-theme] .deck-command-hint { display: flex; align-items: center; gap: 7px; padding: 11px 16px; border-top: 1px solid var(--line); color: var(--muted-2); font-size: 10px; }
+html[data-theme] .deck-command-hint span { margin: 0 3px; }
+html[data-theme] .deck-shortcut-list { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-theme] .deck-shortcut-list > span { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; }
+html[data-theme] .deck-shortcut-list kbd { padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--text); background: var(--surface-2); font: 10px Inter, -apple-system, sans-serif; }
+
+html[data-theme="halloween"] { --deck-art: url("../../assets/deck/halloween-graveyard-midnight-optimized.webp"); --deck-radius: 8px; --deck-control-radius: 6px; }
+html[data-theme="halloween"] .main-panel::before { opacity: .48; }
+html[data-theme="halloween"] .deck-stat-card { border-color: #765638; background: linear-gradient(180deg, #120e0bdd, #17110bd9), url("../../assets/deck/halloween-midnight-conservatory-optimized.webp") center / cover; }
+html[data-theme="halloween"] .deck-stat-library { background: linear-gradient(180deg, #100d09a8, #0d0a07d9), url("../../assets/deck/halloween-graveyard-midnight-optimized.webp") center 58% / cover; }
+html[data-theme="halloween"] .deck-stat-copy > span,
+html[data-theme="halloween"] .deck-sidebar-caption { color: #e0b87d; }
+html[data-theme="halloween"] .deck-live-status,
+html[data-theme="halloween"] .deck-eyebrow { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+html[data-theme="halloween"] .deck-library-heading { border-bottom: 1px solid #9c744849; }
+html[data-theme="halloween"] .deck-stat-chart { opacity: .82; }
+html[data-theme="halloween"] .deck-stat-chart polyline { filter: drop-shadow(0 0 3px #ee9b3a); }
+html[data-theme="christmas"] { --deck-art: url("../../assets/deck/christmas-night-observatory-optimized.webp"); }
+html[data-theme="christmas"] .deck-stat-card { background: linear-gradient(180deg, #0b1d14dc, #0c2119e8), url("../../assets/deck/christmas-night-observatory-optimized.webp") center / cover; }
+html[data-theme="forest"] { --deck-art: url("../../assets/deck/forest-bioluminescent-conservatory-optimized.webp"); }
+html[data-theme="forest"] .deck-stat-card { background: linear-gradient(180deg, #07180edb, #081b10ed), url("../../assets/deck/forest-bioluminescent-conservatory-optimized.webp") center / cover; }
+html[data-theme="ocean"] { --deck-art: url("../../assets/deck/ocean-deep-sea-habitat-optimized.webp"); }
+html[data-theme="ocean"] .deck-stat-card { background: linear-gradient(180deg, #031321d9, #051725e8), url("../../assets/deck/ocean-deep-sea-habitat-optimized.webp") center / cover; }
+html[data-theme="sunset"] { --deck-art: url("../../assets/deck/sunset-desert-observatory-optimized.webp"); }
+html[data-theme="sunset"] .deck-stat-card { background: linear-gradient(180deg, #12152bdc, #191c30e8), url("../../assets/deck/sunset-desert-observatory-optimized.webp") center / cover; }
+html[data-theme="valentine"] { --deck-art: url("../../assets/deck/valentine-art-deco-salon-optimized.webp"); }
+html[data-theme="valentine"] .deck-stat-card { background: linear-gradient(180deg, #391829dc, #411b2de8), url("../../assets/deck/valentine-art-deco-salon-optimized.webp") center / cover; }
+html[data-theme="new-year"] { --deck-art: url("../../assets/deck/new-year-rooftop-observatory-optimized.webp"); }
+html[data-theme="new-year"] .deck-stat-card { background: linear-gradient(180deg, #07101cdb, #0b1928e8), url("../../assets/deck/new-year-rooftop-observatory-optimized.webp") center / cover; }
+html[data-theme="independence"] { --deck-art: url("../../assets/deck/independence-coastal-observatory-optimized.webp"); }
+html[data-theme="independence"] .deck-stat-card { background: linear-gradient(180deg, #07142adc, #091a2fe8), url("../../assets/deck/independence-coastal-observatory-optimized.webp") center / cover; }
+html[data-theme="st-patricks"] { --deck-art: url("../../assets/deck/st-patricks-botanical-conservatory-optimized.webp"); }
+html[data-theme="st-patricks"] .deck-stat-card { background: linear-gradient(180deg, #0b1a10db, #0d2114e8), url("../../assets/deck/st-patricks-botanical-conservatory-optimized.webp") center / cover; }
+html[data-theme="light"] { --deck-art: url("../../assets/deck/paper-observatory-atrium-optimized.webp"); }
+html[data-theme="light"] .main-panel::before { opacity: .12; }
+html[data-theme="light"] .deck-stat-card { background: linear-gradient(180deg, #f7fbf6d9, #f7fbf6e8), url("../../assets/deck/paper-observatory-atrium-optimized.webp") center / cover; }
+
+@media (max-width: 1100px) {
+    html[data-theme] .deck-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+    html[data-theme] .action.header { align-items: stretch; flex-wrap: wrap; padding: 8px 10px; }
+    html[data-theme] .action.header .actions.left { width: 100%; }
+    html[data-theme] .action.header .actions.right { flex: 1; }
+    html[data-theme] .deck-overview { padding: 16px 12px 0; }
+    html[data-theme] .deck-stats-grid { gap: 7px; margin-top: 13px; }
+    html[data-theme] .deck-stat-card { min-height: 76px; gap: 8px; padding: 9px; }
+    html[data-theme] .deck-stat-icon { width: 29px; height: 29px; flex-basis: 29px; }
+    html[data-theme] .deck-stat-copy > small { font-size: 8px; }
+    html[data-theme] .main-content { padding: 0 10px 12px; }
+    html[data-theme] #torrentTable { min-width: 680px; }
+    html[data-theme] .deck-sidebar-add { margin: 4px 7px 10px !important; width: calc(100% - 14px) !important; }
+    html[data-theme] .action.header.deck-control-strip { align-items: stretch; flex-direction: column; gap: 8px; margin-top: 10px; }
+    html[data-theme] .deck-control-strip .actions.right { width: 100%; margin-left: 0; }
+    html[data-theme] .deck-control-strip .actions.right .ui.fluid.search { max-width: none; }
+}
+
+/* Extended Deck art pack: each sport palette gets its own arena and crest.
+   The underlying palette remains authoritative for all text and controls. */
+html[data-theme="dark"] { --deck-art: url("../../assets/deck/midnight-operations-bay-optimized.webp"); --deck-mark: url("../../assets/deck/core-midnight-radar.svg"); }
+html[data-theme="darkhand"] { --deck-mark: url("../../assets/deck/core-midnight-radar.svg"); }
+html[data-theme="forest"] { --deck-mark: url("../../assets/deck/core-forest-vine.svg"); }
+html[data-theme="ocean"] { --deck-mark: url("../../assets/deck/core-ocean-sonar.svg"); }
+html[data-theme="sunset"] { --deck-mark: url("../../assets/deck/core-sunset-horizon.svg"); }
+html[data-theme="light"] { --deck-mark: url("../../assets/deck/core-paper-compass.svg"); }
+html[data-theme="st-patricks"] { --deck-mark: url("../../assets/deck/core-st-patricks-knot.svg"); }
+html[data-theme="christmas"] .deck-stat-card::before { content: ""; position: absolute; z-index: 2; inset: 4px; border: 1px solid #d3ba7e52; border-radius: 7px; background: url("../../assets/deck/christmas-card-corners.svg") center/100% 100% no-repeat; pointer-events: none; }
+html[data-theme="halloween"] .deck-stat-card::before { content: ""; position: absolute; z-index: 2; inset: 4px; border: 1px solid #d3a76b40; border-radius: 6px; background: url("../../assets/deck/halloween-web-corners.svg") center/100% 100% no-repeat; pointer-events: none; }
+html[data-theme="halloween"] .deck-library-heading::after { content: ""; width: 46px; height: 24px; opacity: .8; background: url("../../assets/deck/halloween-pumpkins-candles.svg") center/contain no-repeat; }
+html[data-theme="valentine"] .deck-stat-card::before { content: ""; position: absolute; z-index: 2; inset: 4px; border: 1px solid #d7abb050; border-radius: 8px; background: url("../../assets/deck/valentine-card-corners-optimized.webp") center/100% 100% no-repeat; pointer-events: none; }
+html[data-theme="valentine"] .deck-library-heading::after { content: ""; width: 46px; height: 26px; background: url("../../assets/deck/valentine-seeding-heart.svg") center/contain no-repeat; }
+html[data-theme="new-year"] .deck-stat-card::before { content: ""; position: absolute; z-index: 2; inset: 4px; border: 1px solid #d9bd7840; border-radius: 7px; background: url("../../assets/deck/new-year-card-corners.svg") center/100% 100% no-repeat; pointer-events: none; }
+html[data-theme="independence"] .deck-library-heading::after { content: ""; width: 38px; height: 30px; background: url("../../assets/deck/independence-eagle.svg") center/contain no-repeat; }
+html[data-theme="independence"] .deck-stat-card::before { content: ""; position: absolute; z-index: 2; inset: 4px; border: 1px solid #cdb47745; border-radius: 7px; background: url("../../assets/deck/independence-celebration.svg") center/cover no-repeat; opacity: .16; pointer-events: none; }
+html[data-theme="terminal"] { font-family: "Deck CRT Mono", ui-monospace, monospace; }
+@font-face { font-family: "Deck CRT Mono"; src: url("../../assets/deck/fonts/DeckCRTMono-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Share Tech Mono"; src: url("../../assets/deck/fonts/ShareTechMono-Regular.ttf") format("truetype"); font-display: swap; }
+html[data-theme="terminal"] .deck-overview-heading h1,
+html[data-theme="terminal"] .deck-stat-copy > strong,
+html[data-theme="terminal"] .deck-library-heading h2 { font-family: "Share Tech Mono", ui-monospace, monospace; letter-spacing: 0; }
+html[data-theme] .deck-overview-heading { position: relative; }
+html[data-theme] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .2; background: var(--deck-mark, none) center/contain no-repeat; pointer-events: none; }
+html[data-theme="dark"] .deck-overview-heading::after,
+html[data-theme="darkhand"] .deck-overview-heading::after { opacity: .3; }
+html[data-theme="terminal"] .deck-overview-heading::after { content: "[ DECK ]"; width: 65px; color: var(--cyan); font: 10px/52px "Share Tech Mono", ui-monospace, monospace; text-align: center; opacity: .7; }
+
+html[data-theme] .deck-theme-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 9px; max-height: 340px; overflow: auto; padding: 12px !important; border-top: 1px solid var(--line); }
+html[data-theme] .deck-theme-preview { min-width: 0; overflow: hidden; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: var(--surface-2); cursor: pointer; text-align: left; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+html[data-theme] .deck-theme-preview:hover { transform: translateY(-2px); border-color: var(--cyan); }
+html[data-theme] .deck-theme-preview.is-selected { border-color: var(--cyan); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 35%, transparent), 0 5px 16px color-mix(in srgb, var(--cyan) 15%, transparent); }
+html[data-theme] .deck-theme-preview img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+html[data-theme] .deck-theme-preview span { display: block; overflow: hidden; padding: 6px 8px; font-size: 9px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+
+
+html[data-theme="blackhawks"] { --deck-art: url("../../assets/deck/sports/blackhawks-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/blackhawks-logo.svg"); }
+html[data-theme="blackhawks"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/blackhawks-stadium-optimized.webp") center/cover; }
+html[data-theme="blackhawks"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/blackhawks-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="blue-jays"] { --deck-art: url("../../assets/deck/sports/blue-jays-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/blue-jays-logo.svg"); }
+html[data-theme="blue-jays"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/blue-jays-stadium-optimized.webp") center/cover; }
+html[data-theme="blue-jays"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/blue-jays-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="bruins"] { --deck-art: url("../../assets/deck/sports/bruins-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/bruins-logo.svg"); }
+html[data-theme="bruins"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/bruins-stadium-optimized.webp") center/cover; }
+html[data-theme="bruins"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/bruins-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="bulls"] { --deck-art: url("../../assets/deck/sports/bulls-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/bulls-logo.svg"); }
+html[data-theme="bulls"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/bulls-stadium-optimized.webp") center/cover; }
+html[data-theme="bulls"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/bulls-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="canadiens"] { --deck-art: url("../../assets/deck/sports/canadiens-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/canadiens-logo.svg"); }
+html[data-theme="canadiens"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/canadiens-stadium-optimized.webp") center/cover; }
+html[data-theme="canadiens"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/canadiens-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="cavaliers"] { --deck-art: url("../../assets/deck/sports/cavaliers-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/cavaliers-logo.svg"); }
+html[data-theme="cavaliers"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/cavaliers-stadium-optimized.webp") center/cover; }
+html[data-theme="cavaliers"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/cavaliers-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="chiefs"] { --deck-art: url("../../assets/deck/sports/chiefs-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/chiefs-logo.svg"); }
+html[data-theme="chiefs"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/chiefs-stadium-optimized.webp") center/cover; }
+html[data-theme="chiefs"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/chiefs-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="cowboys"] { --deck-art: url("../../assets/deck/sports/cowboys-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/cowboys-logo.svg"); }
+html[data-theme="cowboys"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/cowboys-stadium-optimized.webp") center/cover; }
+html[data-theme="cowboys"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/cowboys-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="cubs"] { --deck-art: url("../../assets/deck/sports/cubs-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/cubs-logo.svg"); }
+html[data-theme="cubs"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/cubs-stadium-optimized.webp") center/cover; }
+html[data-theme="cubs"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/cubs-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="dodgers"] { --deck-art: url("../../assets/deck/sports/dodgers-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/dodgers-logo.svg"); }
+html[data-theme="dodgers"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/dodgers-stadium-optimized.webp") center/cover; }
+html[data-theme="dodgers"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/dodgers-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="eagles"] { --deck-art: url("../../assets/deck/sports/eagles-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/eagles-logo.svg"); }
+html[data-theme="eagles"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/eagles-stadium-optimized.webp") center/cover; }
+html[data-theme="eagles"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/eagles-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="giants"] { --deck-art: url("../../assets/deck/sports/giants-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/giants-logo.svg"); }
+html[data-theme="giants"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/giants-stadium-optimized.webp") center/cover; }
+html[data-theme="giants"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/giants-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="heat"] { --deck-art: url("../../assets/deck/sports/heat-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/heat-logo.svg"); }
+html[data-theme="heat"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/heat-stadium-optimized.webp") center/cover; }
+html[data-theme="heat"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/heat-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="knicks"] { --deck-art: url("../../assets/deck/sports/knicks-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/knicks-logo.svg"); }
+html[data-theme="knicks"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/knicks-stadium-optimized.webp") center/cover; }
+html[data-theme="knicks"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/knicks-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="lakers"] { --deck-art: url("../../assets/deck/sports/lakers-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/lakers-logo.svg"); }
+html[data-theme="lakers"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/lakers-stadium-optimized.webp") center/cover; }
+html[data-theme="lakers"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/lakers-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="maple-leafs"] { --deck-art: url("../../assets/deck/sports/maple-leafs-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/maple-leafs-logo.svg"); }
+html[data-theme="maple-leafs"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/maple-leafs-stadium-optimized.webp") center/cover; }
+html[data-theme="maple-leafs"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/maple-leafs-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="mets"] { --deck-art: url("../../assets/deck/sports/mets-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/mets-logo.svg"); }
+html[data-theme="mets"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/mets-stadium-optimized.webp") center/cover; }
+html[data-theme="mets"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/mets-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="patriots"] { --deck-art: url("../../assets/deck/sports/patriots-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/patriots-logo.svg"); }
+html[data-theme="patriots"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/patriots-stadium-optimized.webp") center/cover; }
+html[data-theme="patriots"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/patriots-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="penguins"] { --deck-art: url("../../assets/deck/sports/penguins-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/penguins-logo.svg"); }
+html[data-theme="penguins"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/penguins-stadium-optimized.webp") center/cover; }
+html[data-theme="penguins"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/penguins-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="rangers"] { --deck-art: url("../../assets/deck/sports/rangers-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/rangers-logo.svg"); }
+html[data-theme="rangers"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/rangers-stadium-optimized.webp") center/cover; }
+html[data-theme="rangers"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/rangers-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="red-sox"] { --deck-art: url("../../assets/deck/sports/red-sox-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/red-sox-logo.svg"); }
+html[data-theme="red-sox"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/red-sox-stadium-optimized.webp") center/cover; }
+html[data-theme="red-sox"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/red-sox-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="steelers"] { --deck-art: url("../../assets/deck/sports/steelers-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/steelers-logo.svg"); }
+html[data-theme="steelers"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/steelers-stadium-optimized.webp") center/cover; }
+html[data-theme="steelers"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/steelers-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="warriors"] { --deck-art: url("../../assets/deck/sports/warriors-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/warriors-logo.svg"); }
+html[data-theme="warriors"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/warriors-stadium-optimized.webp") center/cover; }
+html[data-theme="warriors"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/warriors-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+html[data-theme="yankees"] { --deck-art: url("../../assets/deck/sports/yankees-stadium-optimized.webp"); --deck-logo: url("../../assets/deck/sports/yankees-logo.svg"); }
+html[data-theme="yankees"] .deck-stat-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, transparent), color-mix(in srgb, var(--surface) 94%, transparent)), url("../../assets/deck/sports/yankees-stadium-optimized.webp") center/cover; }
+html[data-theme="yankees"] .deck-overview-heading::after { content: ""; position: absolute; top: 0; right: 76px; width: 52px; height: 52px; opacity: .86; background: url("../../assets/deck/sports/yankees-logo.svg") center/contain no-repeat; filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--cyan) 25%, transparent)); }
+
+/* Deck sidebar treatment: theme art sits behind a readable surface, while the
+   existing Electorrent navigation, filters, and collapsed flyouts stay live. */
+html[data-theme="forest"] { --deck-art: url("../../assets/deck/forest-bioluminescent-conservatory-optimized.webp"); }
+html[data-theme="ocean"] { --deck-art: url("../../assets/deck/ocean-deep-sea-habitat-optimized.webp"); }
+html[data-theme="sunset"] { --deck-art: url("../../assets/deck/sunset-desert-observatory-optimized.webp"); }
+html[data-theme="light"] { --deck-art: url("../../assets/deck/paper-observatory-atrium-optimized.webp"); }
+html[data-theme="christmas"] { --deck-art: url("../../assets/deck/christmas-night-observatory-optimized.webp"); --deck-mark: url("../../assets/deck/christmas-card-corners.svg"); }
+html[data-theme="halloween"] { --deck-art: url("../../assets/deck/halloween-graveyard-midnight-optimized.webp"); --deck-mark: url("../../assets/deck/halloween-pumpkins-candles.svg"); }
+html[data-theme="valentine"] { --deck-art: url("../../assets/deck/valentine-damask-brocade-optimized.webp"); --deck-mark: url("../../assets/deck/valentine-heart-chain.svg"); }
+html[data-theme="independence"] { --deck-art: url("../../assets/deck/independence-coastal-observatory-optimized.webp"); --deck-mark: url("../../assets/deck/independence-eagle.svg"); }
+html[data-theme="new-year"] { --deck-art: url("../../assets/deck/new-year-rooftop-observatory-optimized.webp"); --deck-mark: url("../../assets/deck/new-year-fireworks.svg"); }
+html[data-theme="st-patricks"] { --deck-art: url("../../assets/deck/st-patricks-botanical-conservatory-optimized.webp"); }
+html[data-theme="terminal"] { --deck-mark: url("../../assets/deck/core-midnight-radar.svg"); }
+
+html[data-theme] torrent-sidebar { z-index: 4; }
+html[data-theme] .torrent.sidebar {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    color: var(--text);
+    background: var(--surface) !important;
+    border-right: 1px solid color-mix(in srgb, var(--line-strong) 58%, transparent);
+    box-shadow: 8px 0 28px color-mix(in srgb, var(--bg) 24%, transparent);
+}
+html[data-theme] .torrent.sidebar::before,
+html[data-theme] .torrent.sidebar::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+}
+html[data-theme] .torrent.sidebar::before {
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--surface) 82%, transparent),
+        color-mix(in srgb, var(--surface) 91%, transparent) 44%,
+        var(--surface) 100%), var(--deck-art, none) center / cover no-repeat;
+    opacity: .94;
+}
+html[data-theme] .torrent.sidebar::after {
+    inset: auto 9px 12px auto;
+    width: 72px;
+    height: 72px;
+    background: var(--deck-logo, var(--deck-mark, none)) center / contain no-repeat;
+    opacity: .12;
+    filter: drop-shadow(0 2px 12px color-mix(in srgb, var(--cyan) 25%, transparent));
+}
+html[data-theme] .torrent.sidebar .sidebar-scroll,
+html[data-theme] .torrent.sidebar .sidebar-collapsed-sections { position: relative; z-index: 1; }
+html[data-theme] .torrent.sidebar .sidebar-scroll {
+    background: transparent !important;
+    scrollbar-color: var(--line-strong) transparent;
+}
+html[data-theme] .torrent.sidebar .torrent-sidebar-footer {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    min-height: 43px;
+    padding: 0 12px 10px;
+    background: transparent;
+}
+html[data-theme] .torrent.sidebar .torrent-sidebar-footer .torrent-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0 !important;
+}
+html[data-theme] .torrent.sidebar .torrent-sidebar-toggle {
+    width: 30px;
+    min-height: 30px;
+    padding: 0 !important;
+    color: var(--muted) !important;
+    background: color-mix(in srgb, var(--surface-2) 78%, transparent) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+}
+html[data-theme] .torrent.sidebar .torrent-sidebar-toggle:hover {
+    color: var(--cyan) !important;
+    background: var(--surface-3) !important;
+    border-color: var(--cyan) !important;
+}
+html[data-theme] .deck-sidebar-add {
+    position: relative;
+    min-height: 37px !important;
+    margin: 10px 10px 16px !important;
+    width: calc(100% - 20px) !important;
+    overflow: hidden;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--cyan) 88%, white), var(--cyan) 64%, color-mix(in srgb, var(--cyan) 78%, var(--surface))) !important;
+    border-color: color-mix(in srgb, var(--cyan) 78%, var(--line)) !important;
+    box-shadow: 0 5px 18px color-mix(in srgb, var(--cyan) 20%, transparent), inset 0 1px #ffffff40 !important;
+    letter-spacing: .035em;
+    transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+html[data-theme] .deck-sidebar-add:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow: 0 7px 20px color-mix(in srgb, var(--cyan) 28%, transparent), inset 0 1px #ffffff55 !important;
+}
+html[data-theme] .deck-sidebar-add .icon { color: var(--accent-fg, #071116) !important; }
+html[data-theme] .deck-sidebar-caption {
+    padding: 0 16px 7px;
+    color: var(--muted-2);
+    font: 750 9px/1.4 Inter, -apple-system, sans-serif;
+    letter-spacing: .17em;
+}
+html[data-theme] .torrent.sidebar .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 0 9px 12px;
+}
+html[data-theme] .torrent.sidebar .nav > li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 39px;
+    margin: 0;
+    padding: 7px 9px;
+    color: var(--muted) !important;
+    background: color-mix(in srgb, var(--surface) 48%, transparent) !important;
+    border: 1px solid transparent;
+    border-left: 3px solid transparent;
+    border-radius: 7px !important;
+    cursor: pointer;
+    transition: background .16s ease, color .16s ease, border-color .16s ease, transform .16s ease;
+}
+html[data-theme] .torrent.sidebar .nav > li:hover,
+html[data-theme] .torrent.sidebar .nav > li.active {
+    color: var(--text) !important;
+    background: linear-gradient(90deg, var(--cyan-soft), color-mix(in srgb, var(--surface-2) 88%, transparent)) !important;
+    border-color: color-mix(in srgb, var(--cyan) 20%, transparent);
+    border-left-color: var(--cyan);
+}
+html[data-theme] .torrent.sidebar .nav > li:hover { transform: translateX(1px); }
+html[data-theme] .torrent.sidebar .nav > li.active {
+    box-shadow: inset 0 0 16px color-mix(in srgb, var(--cyan) 7%, transparent), 0 4px 12px color-mix(in srgb, var(--bg) 18%, transparent);
+}
+html[data-theme] .torrent.sidebar .nav > li > .icon {
+    width: 19px;
+    margin: 0 !important;
+    color: var(--cyan) !important;
+    font-size: 14px !important;
+    text-align: center;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cyan) 18%, transparent));
+}
+html[data-theme] .torrent.sidebar .torrent-sidebar-item-label {
+    overflow: hidden;
+    color: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html[data-theme] .torrent.sidebar .torrent.sort.label {
+    min-width: 23px;
+    min-height: 19px;
+    margin-left: auto;
+    padding: 3px 6px;
+    color: var(--muted-2) !important;
+    background: color-mix(in srgb, var(--surface-3) 84%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--line) 80%, transparent) !important;
+    border-radius: 999px !important;
+    font: 700 9px/1.15 Inter, -apple-system, sans-serif;
+}
+html[data-theme] .torrent.sidebar .nav > li.active .torrent.sort.label {
+    color: var(--accent-fg, var(--bg)) !important;
+    background: var(--cyan) !important;
+    border-color: var(--cyan) !important;
+}
+html[data-theme] torrent-sidebar-section .section {
+    padding: 11px 14px 8px;
+    color: var(--muted-2);
+    background: transparent !important;
+    border-top: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
+    border-bottom: 0;
+    font: 750 9px/1.4 Inter, -apple-system, sans-serif;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+}
+html[data-theme] torrent-sidebar-section .clear.button {
+    padding: 4px 7px !important;
+    color: var(--muted) !important;
+    background: color-mix(in srgb, var(--surface-2) 88%, transparent) !important;
+    border: 1px solid var(--line) !important;
+    font-size: 9px !important;
+    letter-spacing: normal;
+}
+html[data-theme] torrent-sidebar-section .filter.label { padding: 8px 10px 12px; }
+html[data-theme] torrent-sidebar-section .torrent-sidebar-label-chip,
+html[data-theme] torrent-sidebar-section .ui.circular.label.label-chip.torrent-sidebar-label-chip--empty {
+    min-height: 27px;
+    padding: 5px 8px;
+    color: var(--muted) !important;
+    background: color-mix(in srgb, var(--surface-2) 82%, transparent) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 6px !important;
+    font-size: 10px;
+}
+html[data-theme] torrent-sidebar-section .torrent-sidebar-label-chip:hover,
+html[data-theme] torrent-sidebar-section .torrent-sidebar-label-chip.is-active {
+    color: var(--text) !important;
+    background: var(--cyan-soft) !important;
+    border-color: var(--cyan) !important;
+}
+html[data-theme] .torrent.sidebar .sidebar-collapsed-sections {
+    gap: 7px;
+    padding: 10px 7px 14px;
+    background: transparent !important;
+    border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+html[data-theme] .torrent.sidebar .torrent-sidebar-section-trigger {
+    width: 38px;
+    height: 38px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+html[data-theme] .torrent.sidebar .sidebar-collapsed-section:hover .torrent-sidebar-section-trigger {
+    color: var(--cyan);
+    background: var(--cyan-soft);
+    border-color: var(--cyan);
+}
+html[data-theme] .torrent.sidebar .sidebar-flyout {
+    color: var(--text);
+    background: var(--surface) !important;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    box-shadow: 0 18px 42px color-mix(in srgb, var(--bg) 56%, transparent);
+    backdrop-filter: blur(18px);
+}
+html[data-theme] .torrent.sidebar .sidebar-flyout .section { background: transparent !important; }
+html[data-theme] .torrent.sidebar :focus-visible {
+    outline: 2px solid var(--cyan) !important;
+    outline-offset: 2px;
+}
+html[data-theme="halloween"] .torrent.sidebar::before {
+    background: linear-gradient(180deg, #100d09cc, #12100de8 46%, var(--surface) 100%), var(--deck-art) center / cover no-repeat;
+}
+html[data-theme="christmas"] .torrent.sidebar::before {
+    background: linear-gradient(180deg, #0a1c13c7, #0c2118e8 46%, var(--surface) 100%), var(--deck-art) center / cover no-repeat;
+}
+html[data-theme="valentine"] .torrent.sidebar::before {
+    background: linear-gradient(180deg, #f8e9dfc4, #f8e9dff0 48%, var(--surface) 100%), var(--deck-art) center / cover no-repeat;
+}
+html[data-theme="independence"] .torrent.sidebar::before,
+html[data-theme="new-year"] .torrent.sidebar::before {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 80%, transparent), var(--surface) 100%), var(--deck-art) center / cover no-repeat;
+}
+html[data-theme] #page-torrents.is-sidebar-collapsed .torrent.sidebar .deck-sidebar-add { padding: 9px 0 !important; }
+html[data-theme] #page-torrents.is-sidebar-collapsed .torrent.sidebar .deck-sidebar-add { font-size: 0 !important; }
+html[data-theme] #page-torrents.is-sidebar-collapsed .torrent.sidebar .deck-sidebar-add .icon { font-size: 14px !important; }
+
+/* Transport actions use the active theme's regular control palette. */
+html[data-theme] body #page-torrents .deck-control-strip #torrent-action-header :is([data-role="start"], [data-role="resume"], [data-role="stop"], [data-role="pause"]) {
+    color: var(--text) !important;
+    background: linear-gradient(180deg, var(--surface-3), var(--surface-2)) !important;
+    border: 1px solid var(--line-strong) !important;
+    box-shadow: inset 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 2px 5px color-mix(in srgb, var(--bg) 25%, transparent) !important;
+}
+html[data-theme] body #page-torrents .deck-control-strip #torrent-action-header :is([data-role="start"], [data-role="resume"], [data-role="stop"], [data-role="pause"]) .icon {
+    color: inherit !important;
+}
+html[data-theme] body #page-torrents .deck-control-strip #torrent-action-header :is([data-role="start"], [data-role="resume"], [data-role="stop"], [data-role="pause"]):hover {
+    color: var(--text) !important;
+    background: color-mix(in srgb, var(--cyan) 14%, var(--surface-2)) !important;
+    border-color: var(--cyan) !important;
+    box-shadow: inset 0 1px color-mix(in srgb, var(--text) 7%, transparent), 0 3px 10px color-mix(in srgb, var(--cyan) 15%, transparent) !important;
+}
+html[data-theme] .deck-control-strip [data-role="resume"]:focus-visible,
+html[data-theme] .deck-control-strip [data-role="start"]:focus-visible,
+html[data-theme] .deck-control-strip [data-role="stop"]:focus-visible,
+html[data-theme] .deck-control-strip [data-role="pause"]:focus-visible {
+    outline: 2px solid var(--cyan) !important;
+    outline-offset: 2px;
+}
+html[data-theme] .deck-control-strip [data-role="resume"].disabled,
+html[data-theme] .deck-control-strip [data-role="start"].disabled,
+html[data-theme] .deck-control-strip [data-role="stop"].disabled,
+html[data-theme] .deck-control-strip [data-role="pause"].disabled {
+    opacity: .48;
+    filter: saturate(.65);
+}
+
+.terminal-cli-logo { display:none; }
+
+/* Terminal theme: translate the reference CRT composition onto Electorrent's
+   native Angular view. All selectors are isolated to this theme. */
+html[data-theme="terminal"] {
+    --bg: #000;
+    --surface: #000;
+    --surface-2: #0b0b0b;
+    --surface-3: #181818;
+    --text: #e8e8e5;
+    --muted: #b4b4b1;
+    --muted-2: #aaa;
+    --line: #444;
+    --line-strong: #999;
+    --cyan: #e8e8e5;
+    --cyan-soft: #ffffff0d;
+    --violet: #d0d0cd;
+    --amber: #c0c0bd;
+    --green: #e0e0dd;
+    --danger: #fff;
+    --deck-radius: 0;
+    --deck-control-radius: 0;
+    color-scheme: dark;
+    font-family: "Deck CRT Mono", ui-monospace, monospace;
+}
+
+html[data-theme="terminal"] body {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #777 0%, #292929 8%, #090909 20%, #171717 80%, #5b5b5b 100%) !important;
+    color: var(--text) !important;
+    font-family: "Deck CRT Mono", ui-monospace, monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="terminal"] body::before {
+    content: "";
+    position: fixed;
+    z-index: 1000;
+    inset: 10px;
+    border: 1px solid #b8b8b866;
+    border-radius: 19px;
+    box-shadow: inset 0 0 0 3px #000, inset 0 0 25px #000, 0 0 0 4px #444, 0 0 20px #000;
+    pointer-events: none;
+}
+
+html[data-theme="terminal"] body::after {
+    content: "";
+    position: fixed;
+    z-index: 999;
+    inset: 14px;
+    border-radius: 15px;
+    background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, .03) 3px 4px);
+    opacity: .34;
+    pointer-events: none;
+}
+
+html[data-theme="terminal"] .main.wrapper,
+html[data-theme="terminal"] .app-content,
+html[data-theme="terminal"] #page-torrents {
+    background: #000 !important;
+    color: var(--text) !important;
+}
+
+html[data-theme="terminal"] #page-torrents {
+    position: absolute;
+    inset: 30px 32px 28px;
+    --torrent-sidebar-width: 156px;
+    --torrent-sidebar-collapsed-width: 52px;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid #777;
+    border-radius: 11px;
+    box-shadow: inset 0 0 40px #000, 0 0 0 1px #111;
+}
+
+
+
+html[data-theme="terminal"] .title-bar {
+    height: 36px;
+    border: 0;
+    color: var(--text);
+    background: #000;
+    font: 14px/36px "Deck CRT Mono", ui-monospace, monospace;
+    letter-spacing: .04em;
+    text-align: center;
+}
+
+html[data-theme="terminal"] .torrent.sidebar {
+    z-index: 1;
+    width: 156px;
+    min-width: 156px;
+    border: 0;
+    border-right: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: #000 !important;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+/* Keep the Terminal rail and its controls inside the collapsed sidebar. */
+html[data-theme="terminal"] #page-torrents.is-sidebar-collapsed torrent-sidebar {
+    width: var(--torrent-sidebar-collapsed-width);
+}
+html[data-theme="terminal"] #page-torrents.is-sidebar-collapsed .torrent.sidebar {
+    width: var(--torrent-sidebar-collapsed-width);
+    min-width: var(--torrent-sidebar-collapsed-width);
+}
+html[data-theme="terminal"] #page-torrents.is-sidebar-collapsed .torrent.sidebar .sidebar-scroll {
+    padding-right: 2px;
+    padding-left: 2px;
+}
+html[data-theme="terminal"] #page-torrents.is-sidebar-collapsed .torrent.sidebar .nav > li {
+    justify-content: center;
+    gap: 0;
+    padding-right: 0;
+    padding-left: 0;
+}
+html[data-theme="terminal"] #page-torrents.is-sidebar-collapsed .torrent-sidebar-footer {
+    justify-content: center;
+    padding-right: 0;
+    padding-left: 0;
+}
+html[data-theme="terminal"] #page-torrents.is-sidebar-collapsed .torrent-sidebar-footer .torrent-sidebar-toggle {
+    width: 40px;
+}
+
+html[data-theme="terminal"] .torrent.sidebar::before,
+html[data-theme="terminal"] .torrent.sidebar::after { content: none !important; display: none !important; }
+html[data-theme="terminal"] .torrent.sidebar .sidebar-scroll { padding: 10px 9px; }
+html[data-theme="terminal"] .deck-sidebar-add {
+    min-height: 0 !important;
+    justify-content: flex-start !important;
+    padding: 6px 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--text) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font: 14px/1.2 "Deck CRT Mono", ui-monospace, monospace !important;
+    text-transform: none !important;
+}
+html[data-theme="terminal"] .deck-sidebar-add::before { content: "["; margin-right: 3px; color: var(--muted); }
+html[data-theme="terminal"] .deck-sidebar-add::after { content: "]"; margin-left: 3px; color: var(--muted); }
+html[data-theme="terminal"] .deck-sidebar-add .icon { display: none !important; }
+html[data-theme="terminal"] .deck-sidebar-caption { margin: 19px 0 5px !important; color: var(--muted-2) !important; font: 13px/1.2 "Deck CRT Mono", ui-monospace, monospace !important; letter-spacing: 0 !important; }
+html[data-theme="terminal"] .torrent.sidebar .nav { margin: 0; }
+html[data-theme="terminal"] .torrent.sidebar .nav > li {
+    min-height: 29px;
+    margin: 0;
+    padding: 5px 4px;
+    gap: 5px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--muted-2) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font: 14px/1.3 "Deck CRT Mono", ui-monospace, monospace;
+}
+html[data-theme="terminal"] .torrent.sidebar .nav > li > .icon { display: none !important; }
+html[data-theme="terminal"] .torrent.sidebar .nav > li::before { content: "●"; font-size: 9px; }
+html[data-theme="terminal"] .torrent.sidebar .nav > li:hover,
+html[data-theme="terminal"] .torrent.sidebar .nav > li.active { color: var(--text) !important; background: #ffffff0d !important; }
+html[data-theme="terminal"] .torrent.sidebar .torrent.sort.label { min-width: 0; padding: 0 2px; border: 0 !important; border-radius: 0 !important; color: inherit !important; background: transparent !important; font: inherit; }
+html[data-theme="terminal"] .torrent-sidebar-footer { border: 0 !important; background: #000 !important; }
+html[data-theme="terminal"] .torrent-sidebar-footer .torrent-sidebar-toggle { border: 0 !important; border-radius: 0 !important; color: var(--muted) !important; background: transparent !important; }
+
+html[data-theme="terminal"] .main-panel { min-width: 0; background: #000 !important; }
+html[data-theme="terminal"] .main-panel::before { display: none !important; }
+html[data-theme="terminal"] .deck-overview { padding: 8px 12px 0; background: #000 !important; }
+html[data-theme="terminal"] .deck-overview-heading,
+html[data-theme="terminal"] .deck-library-heading { display: none !important; }
+html[data-theme="terminal"] .deck-stats-grid { gap: 10px; margin: 2px 0 0; }
+html[data-theme="terminal"] .deck-stat-card {
+    min-height: 82px;
+    justify-content: center;
+    padding: 13px 8px 8px;
+    overflow: visible;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: 0 !important;
+    background: #000 !important;
+    box-shadow: none !important;
+}
+html[data-theme="terminal"] .deck-stat-card::before,
+html[data-theme="terminal"] .deck-stat-card::after,
+html[data-theme="terminal"] .deck-stat-icon,
+html[data-theme="terminal"] .deck-stat-accent { display: none !important; }
+html[data-theme="terminal"] .deck-stat-copy { justify-items: center; gap: 3px; }
+html[data-theme="terminal"] .deck-stat-copy > span {
+    position: absolute;
+    top: -9px;
+    left: 9px;
+    padding: 0 4px;
+    color: var(--text) !important;
+    background: #000;
+    font: 12px/16px "Deck CRT Mono", ui-monospace, monospace !important;
+    letter-spacing: 0 !important;
+}
+html[data-theme="terminal"] .deck-stat-copy > strong { color: var(--text) !important; font: 21px/1.1 "Deck CRT Mono", ui-monospace, monospace !important; letter-spacing: 0 !important; text-shadow: none !important; }
+html[data-theme="terminal"] .deck-stat-copy > small { color: var(--muted-2) !important; font: 10px/1.2 "Deck CRT Mono", ui-monospace, monospace !important; }
+html[data-theme="terminal"] .deck-stat-chart { opacity: .6; }
+html[data-theme="terminal"] .deck-stat-chart polyline { stroke: var(--muted); stroke-dasharray: 4 3; filter: none; }
+
+html[data-theme="terminal"] .action.header.deck-control-strip {
+    min-height: 40px;
+    margin: 4px 0 0;
+    padding: 3px 5px;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+html[data-theme="terminal"] .deck-control-strip .actions.left,
+html[data-theme="terminal"] .deck-control-strip .actions.right { gap: 7px; }
+html[data-theme="terminal"] .deck-control-strip .actions.right .ui.fluid.search { max-width: 360px; }
+html[data-theme="terminal"] .deck-control-strip .ui.button,
+html[data-theme="terminal"] .deck-control-strip .deck-settings-button {
+    min-height: 0;
+    width: auto;
+    padding: 4px 5px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--text) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font: 13px/1.2 "Deck CRT Mono", ui-monospace, monospace !important;
+    text-transform: none;
+}
+html[data-theme="terminal"] .deck-control-strip .ui.button::before { content: "["; color: var(--muted); }
+html[data-theme="terminal"] .deck-control-strip .ui.button::after { content: "]"; color: var(--muted); }
+html[data-theme="terminal"] .deck-control-strip .ui.button .icon { display: none !important; }
+html[data-theme="terminal"] .deck-control-strip .ui.input > input,
+html[data-theme="terminal"] .deck-control-strip input.prompt {
+    min-height: 0;
+    padding: 5px 2px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--text) !important;
+    background: #000 !important;
+    box-shadow: none !important;
+    font: 13px "Deck CRT Mono", ui-monospace, monospace !important;
+}
+html[data-theme="terminal"] .deck-control-strip .ui.fluid.search { display: flex; align-items: center; gap: 5px; border: 0 !important; background: #000 !important; }
+html[data-theme="terminal"] .deck-control-strip .ui.fluid.search::before { content: "[ Search:"; color: var(--muted-2); white-space: nowrap; }
+html[data-theme="terminal"] .deck-control-strip .ui.fluid.search::after { content: "]"; color: var(--muted-2); }
+html[data-theme="terminal"] .deck-control-strip .search.icon { display: none !important; }
+
+html[data-theme="terminal"] .main-content { min-height: 0; padding: 0 12px 8px; overflow: auto !important; }
+html[data-theme="terminal"] #torrentTable.ui.table {
+    width: max-content !important;
+    min-width: 100%;
+    border: 0 !important;
+    border-collapse: collapse;
+    border-spacing: 0;
+    border-inline: 1px solid var(--line-strong) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font: 13px "Deck CRT Mono", ui-monospace, monospace !important;
+}
+html[data-theme="terminal"] #torrentTable thead th {
+    height: 28px;
+    padding: 4px 7px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--line-strong) !important;
+    border-radius: 0 !important;
+    color: var(--text) !important;
+    background: #000 !important;
+    font: 12px "Deck CRT Mono", ui-monospace, monospace !important;
+    letter-spacing: 0 !important;
+}
+html[data-theme="terminal"] #torrentTable tbody tr td {
+    height: 25px;
+    padding: 4px 7px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--muted) !important;
+    background: #000 !important;
+    font: 13px "Deck CRT Mono", ui-monospace, monospace !important;
+    text-align: center;
+}
+html[data-theme="terminal"] #torrentTable tbody tr td[data-col="decodedName"] { text-align: left !important; }
+html[data-theme="terminal"] #torrentTable .torrent-name-content { color: var(--text) !important; font: 13px "Deck CRT Mono", ui-monospace, monospace !important; }
+html[data-theme="terminal"] #torrentTable tbody tr:hover td,
+html[data-theme="terminal"] #torrentTable tbody tr.active td { background: #141414 !important; }
+html[data-theme="terminal"] #torrentTable .ui.torrent.progress.deck-progress {
+    display: flex !important;
+    width: auto !important;
+    min-width: 0;
+    min-height: 16px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    overflow: visible;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font: 11px "Deck CRT Mono", ui-monospace, monospace !important;
+}
+html[data-theme="terminal"] #torrentTable .deck-progress-track {
+    position: relative;
+    width: 10ch;
+    min-width: 10ch;
+    height: 15px;
+    border: 0 !important;
+    border-inline: 1px solid var(--muted-2) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+html[data-theme="terminal"] #torrentTable .deck-progress-track::before { content: "-------------"; position: absolute; inset: 0; overflow: hidden; color: var(--muted-2); white-space: nowrap; }
+html[data-theme="terminal"] #torrentTable .deck-progress-track > .bar { height: 100% !important; overflow: hidden; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-theme="terminal"] #torrentTable .deck-progress-track > .bar::after { content: "#############"; position: absolute; inset: 0 auto auto 0; color: var(--text); white-space: nowrap; }
+html[data-theme="terminal"] #torrentTable .deck-progress-value { color: var(--muted) !important; font: 11px "Deck CRT Mono", ui-monospace, monospace !important; }
+html[data-theme="terminal"] #torrentTable.ui.table th .rz-handle::after { width: 2px; background: #aaa !important; box-shadow: 0 0 2px #fff; }
+html[data-theme="terminal"] #torrentTable.ui.table th .rz-handle:hover::after,
+html[data-theme="terminal"] #torrentTable.ui.table th .rz-handle.rz-handle-active::after { background: #fff !important; box-shadow: 0 0 5px #fff; }
+
+@media (max-width: 900px) {
+    html[data-theme="terminal"] #page-torrents { inset: 20px 18px 18px; }
+    html[data-theme="terminal"] .torrent.sidebar { width: 125px; min-width: 125px; }
+    html[data-theme="terminal"] .deck-overview { padding-inline: 7px; }
+    html[data-theme="terminal"] .deck-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    html[data-theme="terminal"] .deck-stat-card { min-height: 62px; }
+}
+
+/* Match the reference's final desktop geometry and CRT bezel. */
+html[data-theme="terminal"] body::before { inset:29px 30px 25px; z-index:0; border:0; border-radius:15px; background:linear-gradient(180deg,#454642 0%,#8d8e89 40%,#d5d6d1 100%); box-shadow:inset 0 1px 4px #ffffff8c,inset 0 -2px 4px #fff9,0 0 2px 1px #ffffff50; }
+html[data-theme="terminal"] body::after { inset:52px 56px 48px; border-radius:24px / 17px; z-index:1001; opacity:.22; background:repeating-linear-gradient(0deg,transparent 0 2px,#ffffff06 2px 3px); box-shadow:inset 0 0 22px 8px #0009; }
+html[data-theme="terminal"] .main.wrapper { margin:52px 56px 48px; width:calc(100% - 112px); height:calc(100vh - 100px); overflow:hidden; border-radius:24px / 17px; box-shadow:0 -8px 19px 4px #0008,0 6px 12px #0004,inset 0 0 28px #000; }
+html[data-theme="terminal"] .title-bar { display:none; }
+html[data-theme="terminal"] .app-content { top:0; }
+html[data-theme="terminal"] #page-torrents { position:relative; inset:auto; top:0; height:100%; display:block; border:0; border-radius:0; box-shadow:none; }
+html[data-theme="terminal"] torrent-sidebar { width:var(--torrent-sidebar-width); background:#000 !important; }
+html[data-theme="terminal"] .torrent.sidebar { width:100%; min-width:0; }
+html[data-theme="terminal"] torrent-sidebar + .main-panel { float:right; width:calc(100% - var(--torrent-sidebar-width)); height:100%; min-height:0; }
+html[data-theme="terminal"] body :not(svg):not(svg *):not(.icon) { font-family:"Deck CRT Mono",ui-monospace,monospace !important; }
+html[data-theme="terminal"] .torrent.sidebar .sidebar-scroll { padding:10px 8px; }
+html[data-theme="terminal"] .deck-sidebar-add { display:block !important; width:100% !important; white-space:nowrap; text-align:center; font-size:17px !important; }
+html[data-theme="terminal"] .deck-sidebar-caption { text-align:center; font-size:17px !important; }
+html[data-theme="terminal"] .torrent.sidebar .nav { padding:0 !important; }
+html[data-theme="terminal"] .torrent.sidebar .nav > li { min-height:24px; height:24px; padding:0 2px; font-size:17px; }
+html[data-theme="terminal"] .torrent-sidebar-item-label { text-align:center; font-size:17px; }
+html[data-theme="terminal"] .torrent.sidebar .torrent.sort.label { font-size:16px; }
+html[data-theme="terminal"] .torrent-sidebar-footer .torrent-sidebar-toggle::before { content:"[ Menu ]"; font-size:17px; }
+html[data-theme="terminal"] .torrent-sidebar-footer .torrent-sidebar-toggle .icon { display:none; }
+html[data-theme="terminal"] .deck-overview { position:relative; padding:59px 13px 0 18px; }
+html[data-theme="terminal"] .deck-overview::before { content:"[ CLI TORRENT CLIENT v1.0 ]"; position:absolute; top:20px; left:22px; color:var(--text); font-size:19px; }
+html[data-theme="terminal"] .deck-stats-grid { margin:10px 4px 11px 0; gap:16px; }
+html[data-theme="terminal"] .deck-stat-card { min-height:90px; height:90px; padding:13px 6px 5px; }
+html[data-theme="terminal"] .deck-stat-copy > span { top:3px; left:24px; font-size:16px !important; line-height:20px !important; }
+html[data-theme="terminal"] .deck-stat-copy > strong { font-size:20px !important; line-height:23px !important; }
+html[data-theme="terminal"] .deck-stat-copy > small { font-size:16px !important; line-height:21px !important; }
+html[data-theme="terminal"] .action.header.deck-control-strip { position:absolute; top:6px; right:13px; margin:0; height:44px; min-height:44px; max-width:65%; gap:10px; }
+html[data-theme="terminal"] .deck-control-strip .ui.button { font-size:18px !important; white-space:nowrap; padding:0 4px !important; }
+html[data-theme="terminal"] .deck-control-strip .deck-settings-button::before { content:"[ Preferences"; }
+html[data-theme="terminal"] .deck-control-strip .ui.input { border:0 !important; box-shadow:none !important; }
+html[data-theme="terminal"] .deck-control-strip input.prompt { font-size:16px !important; }
+html[data-theme="terminal"] .main-content { padding:0 13px 0 18px; }
+html[data-theme="terminal"] #torrentTable thead th { height:29px; padding:0 8px !important; font-size:15px !important; }
+html[data-theme="terminal"] #torrentTable tbody tr td { height:24px; padding:0 3px !important; font-size:16px !important; line-height:20px; }
+html[data-theme="terminal"] #torrentTable .torrent-name-content { font-size:16px !important; line-height:20px; }
+html[data-theme="terminal"] #torrentTable .deck-progress-track > .bar { position:relative; }
+html[data-theme="terminal"] #torrentTable .deck-progress-track > .bar::after { background:#000; font-size:12px; line-height:15px; }
+html[data-theme="terminal"] #torrentTable .deck-progress-value { font-size:16px !important; }
+html[data-theme="terminal"] .terminal-cli-logo { display:block; width:max-content; margin:10px auto 14px; color:#eeeae0; font:700 13px/1.05 "Courier New",monospace !important; white-space:pre; }
+@media(max-width:1200px) { html[data-theme="terminal"] .deck-overview::before { content:"[ CLI ]"; font-size:15px; } html[data-theme="terminal"] .deck-control-strip .ui.button { font-size:14px !important; } }
+html[data-theme="terminal"] body .torrent.sidebar .deck-sidebar-add { margin:0 0 22px !important; width:100% !important; min-height:28px !important; padding:0 !important; overflow:visible; letter-spacing:0; box-shadow:none !important; }
+html[data-theme="terminal"] body .torrent.sidebar .deck-sidebar-add:hover { transform:none; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li.active { background:transparent !important; }
+html[data-theme="terminal"] body .torrent.sidebar .torrent.sort.label { background:none !important; border:0 !important; }
+html[data-theme="terminal"] body .torrent.sidebar .torrent-sidebar-footer .torrent-sidebar-toggle { width:max-content; height:24px; min-height:24px; background:transparent !important; border:0 !important; box-shadow:none !important; }
+html[data-theme="terminal"] body .deck-control-strip .ui.button { min-height:29px !important; height:29px; border:0 !important; color:var(--text) !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; transform:none !important; }
+html[data-theme="terminal"] body .deck-control-strip input.prompt { border:0 !important; background:transparent !important; box-shadow:none !important; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track::before { z-index:0; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track > .bar { z-index:1; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track > .bar::after { z-index:1; background:#000 !important; }
+html[data-theme="terminal"] body .ui.modal,
+html[data-theme="terminal"] body .ui.modal > .header,
+html[data-theme="terminal"] body .ui.modal > .content,
+html[data-theme="terminal"] body .ui.modal > .actions,
+html[data-theme="terminal"] body .deck-command-palette { border-radius:0 !important; background:#000 !important; color:var(--text) !important; box-shadow:none !important; border-color:var(--line-strong) !important; }
+html[data-theme="terminal"] body .action.header.deck-control-strip .ui.button { background:transparent !important; color:var(--text) !important; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track > .bar::after { transform:none !important; animation:none !important; width:100%; }
+html[data-theme="terminal"] body .deck-control-strip .deck-settings-button::before { content:"[ Preferences"; }
+.terminal-session-actions { display:none !important; }
+html[data-theme="terminal"] body .deck-control-strip .actions.left { display:none; }
+html[data-theme="terminal"] body .deck-control-strip .terminal-session-actions { display:flex !important; align-items:center; gap:7px; }
+html[data-theme="terminal"] body .terminal-session-actions button { padding:0; border:0; background:transparent; color:var(--text); font-size:18px; white-space:nowrap; cursor:pointer; }
+html[data-theme="terminal"] body .action.header.deck-control-strip .deck-settings-button.ui.button::before { content:"[ Preferences"; }
+html[data-theme="terminal"] body .action.header.deck-control-strip .deck-settings-button.ui.button::after { content:"]"; }
+html[data-theme="terminal"] body .deck-control-strip .ui.fluid.search { flex:0 1 150px; min-width:70px; max-width:200px; }
+html[data-theme="terminal"] body .deck-control-strip .actions.right { flex:0 1 350px; }
+.terminal-row-check,.terminal-preferences { display:none; }
+html[data-theme="terminal"] body .terminal-name-cell { display:flex; align-items:center; gap:5px; }
+html[data-theme="terminal"] body .terminal-row-check { display:block; flex:0 0 23px; padding:0; border:0; background:none; color:#a3a49c; font-size:18px; line-height:20px; cursor:pointer; }
+html[data-theme="terminal"] body .terminal-preferences { display:block; padding:0; border:0; background:none; color:var(--muted); font-size:16px; line-height:26px; cursor:pointer; }
+html[data-theme="terminal"] body .torrent.sidebar .torrent-sidebar-footer { flex-direction:column; align-items:center; gap:0; }
+html[data-theme="terminal"] body .action.header.deck-control-strip .deck-settings-button.ui.button { display:none; }
+html[data-theme="terminal"] body .deck-control-strip .actions.right { order:1; }
+html[data-theme="terminal"] body .deck-control-strip .terminal-session-actions { order:2; }
+html[data-theme="terminal"] body .terminal-cli-logo { margin-top:2px; margin-bottom:18px; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track { width:68px; min-width:68px; flex:0 0 68px; border:0 !important; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track::before { content:"[----------"; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track::after { content:"]"; position:absolute; right:0; top:0; line-height:15px; color:#aaa; background:#000; z-index:2; }
+html[data-theme="terminal"] body #torrentTable .deck-progress-track > .bar::after { content:"[##########"; }
+.terminal-stat-chart { display:none; }
+html[data-theme="terminal"] body .terminal-stat-chart { display:block; }
+html[data-theme="terminal"] body .deck-stat-chart { position:absolute; width:76%; height:12px; left:12%; right:auto; bottom:7px; border-inline:1px solid var(--muted-2); padding-inline:5px; }
+html[data-theme="terminal"] body .deck-stat-chart polyline { stroke:var(--muted); stroke-width:1; stroke-dasharray:4 3; filter:none; }
+html[data-theme="terminal"] body .deck-control-strip .ui.input { border:0 !important; }
+html[data-theme="terminal"] body .deck-control-strip .ui.icon.input > input { padding:0 !important; border:0 !important; box-shadow:none !important; }
+html[data-theme="terminal"] body .deck-control-strip button:focus-visible,
+html[data-theme="terminal"] body .terminal-row-check:focus-visible { outline:1px dashed #deded8; outline-offset:3px; }
+html[data-theme="terminal"] body .deck-overview::before { app-region:drag; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .terminal-cli-logo { display:none; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .terminal-preferences { font-size:12px; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .nav > li > .icon { display:block !important; font-size:14px; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .nav > li::before { display:none; }
+html[data-theme="terminal"] body .main-panel { container-type:inline-size; }
+html[data-theme="terminal"] body #torrentTable .terminal-name-cell { min-width:0; }
+html[data-theme="terminal"] body #torrentTable .torrent-name-content { width:auto; max-width:max(120px,calc(100cqw - 710px)); min-width:0; overflow:hidden; text-overflow:ellipsis; }
+html[data-theme="terminal"] body .deck-stats-grid .terminal-stat-chart { display:block !important; }
+html[data-theme="terminal"] body .deck-sidebar-caption { margin:0 2px 1px !important; padding:0; line-height:23px; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li { height:24px; min-height:24px; }
+html[data-theme="terminal"] body .torrent.sidebar .nav { display:flex; flex-direction:column; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li[data-state="all"] { order:0; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li[data-state="active"] { order:1; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li[data-state="downloading"] { order:2; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li[data-state="seeding"] { order:3; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li[data-state="paused"] { order:4; }
+html[data-theme="terminal"] body .torrent.sidebar .nav > li[data-state="error"] { order:5; }
+html[data-theme="terminal"] { --text:#cecec7; }
+html[data-theme="terminal"] body::after { opacity:.025; inset:0; border-radius:0; box-shadow:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.6' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+html[data-theme="terminal"] body .main.wrapper::before { content:""; position:absolute; inset:0; z-index:1001; opacity:.25; background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(255,255,255,.12) 2px 3px); pointer-events:none; border-radius:inherit; }
+html[data-theme="terminal"] body .main.wrapper::after { content:""; position:absolute; inset:0; z-index:1002; border-radius:inherit; pointer-events:none; box-shadow:inset 0 0 22px 8px #0009; background:radial-gradient(ellipse at center,transparent 58%,#0006); }
+html[data-theme="terminal"] body #page-torrents { text-shadow:0 0 1px rgba(232,232,229,.2); }
+html[data-theme="terminal"] body .main.wrapper { height:calc(100vh - 108px); margin-bottom:56px; }
+html[data-theme="terminal"] body .deck-stat-card { border-color:#a3a49c !important; }
+html[data-theme="terminal"] body #torrentTable .torrent-name-content { max-width:max(120px,calc(100cqw - 740px)); }
+
+/* A transparent native drag surface preserves Terminal's titlebar-free CRT. */
+.terminal-window-drag { display:none; }
+html[data-theme="terminal"] body .terminal-window-drag {
+    display:block;
+    position:fixed;
+    z-index:1003;
+    top:0;
+    left:74px;
+    right:0;
+    height:50px;
+    background:transparent;
+    -webkit-app-region:drag;
+    app-region:drag;
+}
+html[data-theme="terminal"] body .deck-overview::before { -webkit-app-region:drag; app-region:drag; }
+html[data-theme="terminal"] body .deck-control-strip,
+html[data-theme="terminal"] body .deck-control-strip * { -webkit-app-region:no-drag; app-region:no-drag; }
+
+/* Selection actions follow the current selection and sit above the status line. */
+html[data-theme] body #page-torrents .torrent-selection-menu {
+    position:relative;
+    z-index:30;
+    flex:0 0 auto;
+    align-self:center;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:8px 14px;
+    max-width:calc(100% - 24px);
+    margin:10px auto 12px;
+    padding:10px 14px;
+    border:1px solid var(--line-strong);
+    background:var(--surface);
+    color:var(--text);
+    border-radius:10px;
+    font-family:inherit;
+}
+html[data-theme] body #page-torrents .torrent-selection-menu > [action-header] {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:8px;
+}
+html[data-theme] body #page-torrents .torrent-selection-count { color:var(--muted); white-space:nowrap; }
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.button {
+    margin:0;
+    padding:6px 8px !important;
+    min-height:30px;
+    border:1px solid var(--line) !important;
+    border-radius:6px !important;
+    background:var(--surface) !important;
+    color:var(--text) !important;
+    box-shadow:none !important;
+    font:inherit;
+    white-space:nowrap;
+}
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.dropdown.button {
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+}
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.dropdown.button > .icon {
+    position:static !important;
+    width:1em !important;
+    height:auto !important;
+    margin:0 !important;
+    background:transparent !important;
+    line-height:1 !important;
+}
+html[data-theme="terminal"] body #page-torrents .torrent-selection-menu .ui.button::before { content:'[ '; }
+html[data-theme="terminal"] body #page-torrents .torrent-selection-menu .ui.button::after { content:' ]'; }
+html[data-theme="terminal"] body #page-torrents .torrent-selection-menu .ui.button > .icon { display:none !important; }
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.button:hover,
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.button:focus-visible {
+    border-color:var(--text) !important;
+    background:var(--surface-3) !important;
+}
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.dropdown > .menu {
+    top:auto !important;
+    bottom:100% !important;
+    margin:0 0 8px !important;
+    max-height:min(50vh,320px);
+    overflow:auto;
+    border:1px solid var(--line-strong) !important;
+    border-radius:6px !important;
+    background:var(--surface) !important;
+    box-shadow:none !important;
+}
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.dropdown > .menu::after { content:none !important; }
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.dropdown > .menu > .item {
+    color:var(--text) !important;
+    font-family:inherit;
+}
+html[data-theme] body #page-torrents .torrent-selection-menu .ui.dropdown > .menu > .item:hover { background:var(--surface-3) !important; }
+
+html[data-theme="terminal"] body #page-torrents .torrent-selection-menu,
+html[data-theme="terminal"] body #page-torrents .torrent-selection-menu .ui.button,
+html[data-theme="terminal"] body #page-torrents .torrent-selection-menu .ui.dropdown > .menu { border-radius:0 !important; }
+html[data-theme="terminal"] body #page-torrents .torrent-selection-count::before { content:"[ "; }
+html[data-theme="terminal"] body #page-torrents .torrent-selection-count::after { content:" ]"; }
+
+/* Compact Terminal shelf: keep controls within the 52px collapsed rail. */
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .sidebar-scroll { padding:8px 4px; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .deck-sidebar-caption { display:none; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .deck-sidebar-add {
+    font-size:0 !important;
+    margin:0 0 12px !important;
+}
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .deck-sidebar-add::before { content:'[ + ]'; font-size:14px; margin:0; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .deck-sidebar-add::after { content:none; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .nav > li {
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    height:36px;
+    min-height:36px;
+    margin:0;
+    padding:0 !important;
+}
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent-sidebar-item-label { display:none; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .nav > li > .icon {
+    flex:0 0 14px;
+    width:14px;
+    min-width:14px;
+    height:18px;
+    margin:0;
+    line-height:18px;
+}
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .torrent.sort.label {
+    flex:0 1 auto;
+    min-width:0;
+    margin:0;
+    padding:0;
+    font-size:12px;
+    line-height:18px;
+}
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .torrent-sidebar-footer {
+    padding:10px 4px 12px;
+    gap:8px;
+}
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .terminal-preferences { font-size:0; width:100%; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .terminal-preferences > span { display:none; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .terminal-preferences::after { content:'[ P ]'; font-size:14px; }
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent.sidebar .torrent-sidebar-footer .torrent-sidebar-toggle {
+    width:100%;
+    height:28px;
+    min-height:28px;
+}
+html[data-theme="terminal"] body #page-torrents.is-sidebar-collapsed .torrent-sidebar-toggle::before { content:'[ > ]'; font-size:14px; }
+
+/* Action icons occupy their own space instead of Semantic UI's absolute slot. */
+html[data-theme] body #page-torrents [action-header] .ui.button.torrent-action-button {
+    display:inline-flex !important;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:6px 10px !important;
+    white-space:nowrap;
+}
+html[data-theme] body #page-torrents [action-header] .torrent-action-button > .icon {
+    position:static !important;
+    flex:0 0 1em;
+    width:1em !important;
+    height:auto !important;
+    margin:0 !important;
+    padding:0 !important;
+    background:transparent !important;
+    line-height:1 !important;
+}
+html[data-theme] body #page-torrents [action-header] .torrent-action-label { position:static; flex:0 0 auto; }

@@ -1,44 +1,80 @@
-<div class="torrent sidebar">
+<div class="torrent sidebar" ng-class="{collapsed: ctl.isCollapsed()}">
     <div class="sidebar-scroll">
-        <div class="torrent-sidebar-header">
-            <button
-                type="button"
-                class="ui icon basic mini button torrent-sidebar-toggle"
-                data-role="torrent-sidebar-toggle"
-                ng-click="ctl.toggleCollapsed()"
-                ng-attr-aria-label="{{ ctl.isCollapsed() ? 'Expand torrent sidebar' : 'Collapse torrent sidebar' }}"
-                title="{{ ctl.isCollapsed() ? 'Expand sidebar' : 'Collapse sidebar' }}"
-            >
-                <i class="angle double {{ ctl.isCollapsed() ? 'right' : 'left' }} icon"></i>
-            </button>
+        <forest-artwork ng-if="$root.deckTheme === 'forest'" kind="identity"></forest-artwork>
+        <div class="notebook-brand" ng-if="$root.deckTheme === 'light'"><span class="notebook-brand-word">Library</span></div>
+        <div class="ocean-identity" ng-if="$root.deckTheme === 'ocean'">
+            <span class="ocean-impeller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+                <circle cx="12" cy="12" r="2"/><path d="M11 10C6 6 11 1 14 4c2 2 0 5-1 6m1 1c4-5 9 0 6 3-2 2-5 0-6-1m-1 1c5 4 0 9-3 6-2-2 0-5 1-6m-1-1c-4 5-9 0-6-3 2-2 5 0 6 1"/>
+            </svg></span><span class="ocean-identity-name">Ocean</span>
         </div>
+        <div class="core-identity" ng-if="$root.deckTheme === 'dark' || $root.deckTheme === 'sunset'"><svg class="core-mark" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g ng-if="$root.deckTheme === 'dark'"><path d="M28 5A17 17 0 1 0 36 31 16 16 0 0 1 28 5Z" /><path d="M35 7v8m-4-4h8M17 5v4m-2-2h4" /></g><g ng-if="$root.deckTheme === 'light'"><path d="M8 7h19l8 8v23H8Zm19 0v8h8M14 22h15m-15 6h15m-15 6h9" /><path d="M4 12v30h26" /></g><g ng-if="$root.deckTheme === 'ocean'"><path d="M3 21c7-12 15-12 22 0 7 12 14 12 17 6M3 29c7-12 15-12 22 0 7 12 14 12 17 6M10 13c6-6 12-6 18 0" /></g><g ng-if="$root.deckTheme === 'forest'"><path d="M9 35C-1 14 18 5 36 6c3 20-7 33-27 29ZM9 35 30 12M16 27l-1-11m8 3 11 1M9 35l-5 7" /></g><g ng-if="$root.deckTheme === 'sunset'"><path d="M9 23a13 13 0 0 1 26 0M3 23h38M7 29h30M11 35h22M16 41h12M22 2v4M5 8l4 4m26 0 4-4" /></g></svg><strong>{{$root.deckCore}}</strong></div>
+        <div class="sports-identity sports-lettering-{{$root.deckClub.lettering}}" ng-if="$root.deckClub &amp;&amp; $root.deckClub.id !== 'mets' &amp;&amp; $root.deckClub.id !== 'yankees'">
+            <div class="sports-logo-stage">
+                <svg class="sports-motif" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path ng-attr-d="{{$root.deckClub.motif}}"></path></svg>
+                <img ng-src="deck-assets/sports/{{$root.deckClub.id}}-logo.svg" alt="{{$root.deckClub.name}}" width="88" height="88">
+            </div>
+            <strong class="sports-wordmark">{{$root.deckClub.short}}</strong>
+            <span class="sports-club-sport">{{$root.deckClub.city}} · EST. {{$root.deckClub.established}}</span><span class="sports-title-caption">{{$root.deckClub.titles}} {{$root.deckClub.championshipLabel}} {{$root.deckClub.titles === 1 ? 'TITLE' : 'TITLES'}}</span>
+        </div>
+        <div class="sports-identity sports-identity-mets" ng-if="$root.deckTheme === 'mets'"><div class="mets-cap-stage"><svg class="mets-skyline" viewBox="0 0 360 100" fill="currentColor" aria-hidden="true"><path d="M0 100V82h18V54h17v28h10V35h22v47h13V58h18v24h12V20h25v62h12V43h21v39h14V9h20v73h12V50h25v32h12V32h17v50h13V64h19v18h12V48h24v34h12V72h18v28Z"/><path d="M119 20V8h5v12M189 9V0h5v9"/><path d="M0 90Q180 25 360 90" fill="none" stroke="currentColor" stroke-width="3"/></svg><img ng-src="deck-assets/sports/mets-logo.svg" alt="New York Mets" width="88" height="88"></div><strong class="mets-script">Mets</strong><span class="mets-identity-caption">{{$root.deckClub.city}} · EST. {{$root.deckClub.established}}</span><span class="sports-title-caption">{{$root.deckClub.titles}} {{$root.deckClub.championshipLabel}} {{$root.deckClub.titles === 1 ? 'TITLE' : 'TITLES'}}</span></div>
+<div class="sports-identity sports-identity-yankees yankees-identity" ng-if="$root.deckTheme === 'yankees'"><div class="yankees-crest"><svg class="yankees-stadium-lines" viewBox="0 0 420 110" fill="none" aria-hidden="true">
+    <path d="M12 102V57h20v45m12 0V36h18v66m14 0V19h22v83m15 0V44h21v58m15 0V30h20v72m15 0V12h25v90m16 0V34h20v68m14 0V20h22v82m15 0V46h21v56m13 0V33h18v69m14 0V54h22v48" stroke="currentColor" stroke-width="2" />
+    <path d="M8 103h404M26 55h48m15-20h39m83-27h41m17 25h39M0 108h420" stroke="currentColor" stroke-width="1" />
+    <path d="M210 12V0m-5 7h10" stroke="currentColor" stroke-width="2" />
+  </svg><span class="yankees-crest-year">{{$root.deckClub.established}}</span><img ng-src="deck-assets/sports/yankees-logo.svg" alt="New York Yankees" width="88" height="88"></div><span class="yankees-kicker">BRONX · EST. {{$root.deckClub.established}}</span><strong class="yankees-wordmark">Yankees</strong><span class="sports-title-caption">{{$root.deckClub.titles}} {{$root.deckClub.championshipLabel}} {{$root.deckClub.titles === 1 ? 'TITLE' : 'TITLES'}}</span></div>
+<div class="usa-identity" ng-if="$root.deckTheme === 'independence'" aria-label="USA"><svg class="usa-flag-mark" viewBox="0 0 52 32" aria-hidden="true"><rect width="52" height="32" fill="#efe7d5" /><rect y="0.0" width="52" height="2.4615384615384617" fill="#9a4037" /><rect y="4.923076923076923" width="52" height="2.4615384615384617" fill="#9a4037" /><rect y="9.846153846153847" width="52" height="2.4615384615384617" fill="#9a4037" /><rect y="14.76923076923077" width="52" height="2.4615384615384617" fill="#9a4037" /><rect y="19.692307692307693" width="52" height="2.4615384615384617" fill="#9a4037" /><rect y="24.615384615384617" width="52" height="2.4615384615384617" fill="#9a4037" /><rect y="29.53846153846154" width="52" height="2.4615384615384617" fill="#9a4037" /><rect width="20.8" height="17.23076923076923" fill="#14283b" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(1.7333333333333334 0.9572649572649572) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(5.2 0.9572649572649572) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(8.666666666666666 0.9572649572649572) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(12.133333333333333 0.9572649572649572) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(15.600000000000001 0.9572649572649572) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(19.066666666666666 0.9572649572649572) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(3.466666666666667 2.871794871794872) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(6.933333333333334 2.871794871794872) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(10.4 2.871794871794872) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(13.866666666666667 2.871794871794872) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(17.333333333333332 2.871794871794872) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(1.7333333333333334 4.786324786324786) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(5.2 4.786324786324786) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(8.666666666666666 4.786324786324786) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(12.133333333333333 4.786324786324786) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(15.600000000000001 4.786324786324786) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(19.066666666666666 4.786324786324786) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(3.466666666666667 6.700854700854701) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(6.933333333333334 6.700854700854701) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(10.4 6.700854700854701) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(13.866666666666667 6.700854700854701) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(17.333333333333332 6.700854700854701) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(1.7333333333333334 8.615384615384615) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(5.2 8.615384615384615) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(8.666666666666666 8.615384615384615) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(12.133333333333333 8.615384615384615) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(15.600000000000001 8.615384615384615) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(19.066666666666666 8.615384615384615) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(3.466666666666667 10.529914529914528) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(6.933333333333334 10.529914529914528) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(10.4 10.529914529914528) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(13.866666666666667 10.529914529914528) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(17.333333333333332 10.529914529914528) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(1.7333333333333334 12.444444444444445) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(5.2 12.444444444444445) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(8.666666666666666 12.444444444444445) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(12.133333333333333 12.444444444444445) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(15.600000000000001 12.444444444444445) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(19.066666666666666 12.444444444444445) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(3.466666666666667 14.358974358974358) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(6.933333333333334 14.358974358974358) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(10.4 14.358974358974358) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(13.866666666666667 14.358974358974358) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(17.333333333333332 14.358974358974358) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(1.7333333333333334 16.273504273504273) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(5.2 16.273504273504273) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(8.666666666666666 16.273504273504273) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(12.133333333333333 16.273504273504273) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(15.600000000000001 16.273504273504273) scale(2.15)" fill="#efe7d5" /><path d="M0-.92L.22-.29L.88-.29L.35.1L.55.75L0 .36L-.55.75L-.35.1L-.88-.29L-.22-.29Z" transform="translate(19.066666666666666 16.273504273504273) scale(2.15)" fill="#efe7d5" /></svg><strong>USA</strong></div>
+<div class="dh-brand" ng-if="$root.deckTheme === 'darkhand'">
+            <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2C12 8 3 15 3 22a11 11 0 0 0 22 0C25 15 16 8 14 2Z" fill="#094491" stroke="#4c90e8" stroke-width="2"/><path d="M14 13c-3 3-6 6-6 10a6 6 0 0 0 12 0c0-3-3-5-6-5-3 0-5 2-4 5 1 3 5 3 6 0" fill="none" stroke="#4c90e8" stroke-width="2"/></svg><span>DELUGE</span>
+        </div>
+        <div class="matrix-identity" ng-if="$root.deckTheme === 'matrix'" aria-label="The Matrix, Deluge Deck">
+            <svg class="matrix-mark" viewBox="0 0 36 44" fill="none" aria-hidden="true"><path d="M5 13v18M12 5v34M19 14v17M26 3v38M33 12v19" stroke="currentColor" stroke-width="1.4"/><path d="m3 19 2-3 2 3m10 3 2 3 2-3m10-2 2-3 2 3" stroke="currentColor" stroke-width="1.4"/></svg><span><strong>THE MATRIX</strong><small>DELUGE DECK</small></span>
+        </div>
+        <pre class="terminal-cli-logo" role="img" aria-label="CLI">  CCC  L      III
+ C     L       I
+ C     L       I
+ C     L       I
+  CCC  LLLLL  III</pre>
+        <button type="button" class="ui primary fluid labeled icon button deck-sidebar-add" data-role="add-torrent" ng-click="ctl.addTorrent()">
+            Add torrent <i class="plus icon"></i>
+        </button>
+        <div class="deck-sidebar-caption">LIBRARY</div>
         <ul class="nav">
-            <li data-state="all" ng-click="ctl.selectStatus('all')" ng-class="ctl.activeOn('all')">
+            <li class="nav-item" data-state="all" title="All torrents" ng-click="ctl.selectStatus('all')" ng-class="ctl.activeOn('all')">
                 <i class="ui large teal asterisk icon"></i>
-                <span class="torrent-sidebar-item-label">All</span>
+                <span class="torrent-sidebar-item-label">All torrents</span>
                 <div class="ui torrent sort label">{{ctl.numInStatus('all')}}</div>
             </li>
-            <li data-state="downloading" ng-click="ctl.selectStatus('downloading')" ng-class="ctl.activeOn('downloading')">
+            <li class="nav-item" data-state="downloading" title="Downloading" ng-click="ctl.selectStatus('downloading')" ng-class="ctl.activeOn('downloading')">
                 <i class="ui large blue arrow down icon"></i>
                 <span class="torrent-sidebar-item-label">Downloading</span>
                 <div class="ui torrent sort label">{{ctl.numInStatus('downloading')}}</div>
             </li>
-            <li data-state="finished" ng-click="ctl.selectStatus('finished')" ng-class="ctl.activeOn('finished')">
-                <i class="ui large green checkmark icon"></i>
-                <span class="torrent-sidebar-item-label">Finished</span>
-                <div class="ui torrent sort label">{{ctl.numInStatus('finished')}}</div>
+            <li class="nav-item" data-state="active" title="Active now" ng-click="ctl.selectStatus('active')" ng-class="ctl.activeOn('active')">
+                <i class="ui large green lightning icon"></i>
+                <span class="torrent-sidebar-item-label">Active now</span>
+                <div class="ui torrent sort label">{{ctl.numInStatus('active')}}</div>
             </li>
-            <li data-state="seeding" ng-click="ctl.selectStatus('seeding')" ng-class="ctl.activeOn('seeding')">
+            <li class="nav-item" data-state="seeding" title="Seeding" ng-click="ctl.selectStatus('seeding')" ng-class="ctl.activeOn('seeding')">
                 <i class="ui large orange arrow up icon"></i>
                 <span class="torrent-sidebar-item-label">Seeding</span>
                 <div class="ui torrent sort label">{{ctl.numInStatus('seeding')}}</div>
             </li>
-            <li data-state="stopped" ng-click="ctl.selectStatus('stopped')" ng-class="ctl.activeOn('stopped')">
-                <i class="ui large grey pause icon"></i>
+            <li class="nav-item" data-state="finished" title="Finished" ng-click="ctl.selectStatus('finished')" ng-class="ctl.activeOn('finished')">
+                <i class="ui large check circle icon"></i>
+                <span class="torrent-sidebar-item-label">Finished</span>
+                <div class="ui torrent sort label">{{ctl.numInStatus('finished')}}</div>
+            </li>
+            <li class="nav-item" data-state="stopped" title="Stopped" ng-click="ctl.selectStatus('stopped')" ng-class="ctl.activeOn('stopped')">
+                <i class="ui large stop icon"></i>
                 <span class="torrent-sidebar-item-label">Stopped</span>
                 <div class="ui torrent sort label">{{ctl.numInStatus('stopped')}}</div>
             </li>
-            <li data-state="error" ng-click="ctl.selectStatus('error')" ng-class="ctl.activeOn('error')">
+            <li class="nav-item" data-state="paused" title="Paused" ng-click="ctl.selectStatus('paused')" ng-class="ctl.activeOn('paused')">
+                <i class="ui large grey pause icon"></i>
+                <span class="torrent-sidebar-item-label">Paused</span>
+                <div class="ui torrent sort label">{{ctl.numInStatus('paused')}}</div>
+            </li>
+            <li class="nav-item" data-state="error" title="Errors" ng-click="ctl.selectStatus('error')" ng-class="ctl.activeOn('error')">
                 <i class="ui large red remove icon"></i>
                 <span class="torrent-sidebar-item-label">Failed</span>
                 <div class="ui torrent sort label">{{ctl.numInStatus('error')}}</div>
@@ -104,5 +140,18 @@
                 </torrent-sidebar-section>
             </div>
         </div>
+    </div>
+    <div class="torrent-sidebar-footer">
+        <button type="button" class="terminal-preferences" aria-label="Show settings" title="Preferences" ng-click="$emit('show:settings')"><span ng-if="$root.deckTheme === 'terminal'">[ Preferences ]</span><span ng-if="$root.deckTheme !== 'terminal'">Preferences</span></button>
+        <button
+            type="button"
+            class="ui icon basic mini button torrent-sidebar-toggle"
+            data-role="torrent-sidebar-toggle"
+            ng-click="ctl.toggleCollapsed()"
+            ng-attr-aria-label="{{ ctl.isCollapsed() ? 'Expand torrent sidebar' : 'Collapse torrent sidebar' }}"
+            title="{{ ctl.isCollapsed() ? 'Expand sidebar' : 'Collapse sidebar' }}"
+        >
+            <i class="angle double {{ ctl.isCollapsed() ? 'right' : 'left' }} icon"></i>
+        </button>
     </div>
 </div>

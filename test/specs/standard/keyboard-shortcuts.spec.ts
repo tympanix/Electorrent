@@ -1,8 +1,10 @@
 import fs from "node:fs"
 import magnet from "magnet-uri"
 import parseTorrent from "parse-torrent"
-import { browser } from "@wdio/globals"
+import { $, browser } from "@wdio/globals"
 import * as e2e from "../../e2e"
+import { eventually } from "../../e2e/eventually"
+import { visibleBounds } from "../../e2e/geometry"
 import { createTorrentFile } from "../../torrent"
 import { configureSpec, createUniqueLabel, getTestFixture, requireFeature } from "../../framework/fixture"
 
@@ -25,7 +27,7 @@ async function createMagnetTorrent(app: e2e.App, prefix: string) {
   })
   const torrent = new e2e.Torrent({ hash: info.infoHash, app })
 
-  await browser.electron.execute(async (electron, value) => await electron.clipboard.writeText(value), magnetUri)
+  await browser.electron.execute(async (electron, value) => await electron.clipboard.writeText(value), `  ${magnetUri}\n`)
   return torrent
 }
 
@@ -81,6 +83,33 @@ describe("keyboard shortcuts", function () {
       if (await torrent.isExisting()) {
         await torrent.delete()
       }
+    }
+  })
+
+  it("opens clipboard review with the Add button in reach in a short window", async function () {
+    this.timeout(60_000)
+    if (!Object.values(client.features.uploadOptions || {}).some(Boolean)) return this.skip()
+
+    const puppeteer = await browser.getPuppeteer()
+    const page = (await puppeteer.pages()).find(page => page.url().endsWith("/index.html"))
+    if (!page) throw new Error("Electron renderer page not found")
+    const viewport = page.viewport()
+    const clipboard = await browser.electron.execute(electron => electron.clipboard.readText())
+    const transfer = await createMagnetTorrent(this.app, "toolbar-paste-link")
+    try {
+      await page.setViewport({ width: 620, height: 490 })
+      await $("[data-role='paste-torrent-link']").click()
+      await this.app.uploadTorrentModalVisible()
+      await eventually(async () => {
+        const footer = await visibleBounds("#uploadTorrentModal > .actions button[type='submit']")
+        return footer.y + footer.height
+      }).satisfies("fit the Add Torrent button within the 490 px viewport", bottom => bottom <= 490)
+      if (await transfer.isExisting()) throw new Error("The clipboard transfer was added before review")
+      await $("#uploadTorrentModal > .actions .black.button").click()
+    } finally {
+      await page.setViewport(viewport || { width: 1280, height: 800 })
+      await browser.electron.execute((electron, value) => electron.clipboard.writeText(value), clipboard)
+      if (await transfer.isExisting()) await transfer.delete()
     }
   })
 })

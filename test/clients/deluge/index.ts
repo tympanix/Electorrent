@@ -5,11 +5,12 @@ import { defineClient } from "../define"
 const baseFeatures = {
   labels: true,
   uploadFileSelection: true,
+  renameTorrentEntries: true,
   filePriorities: [
     { id: "skip", label: "Skip", value: 0, wanted: false },
     { id: "normal", label: "Normal", value: 1, wanted: true },
-    { id: "high", label: "High", value: 2, wanted: true },
-    { id: "highest", label: "Highest", value: 5, wanted: true },
+    { id: "high", label: "High", value: 5, wanted: true },
+    { id: "highest", label: "Highest", value: 7, wanted: true },
   ],
   torrentDetails: true,
   torrentPeers: true,
@@ -49,6 +50,12 @@ export default {
     features: {
       ...baseFeatures,
       magnetLinks: true,
+      filePriorities: [
+        { id: "skip", label: "Skip", value: 0, wanted: false },
+        { id: "low", label: "Low", value: 1, wanted: true },
+        { id: "normal", label: "Normal", value: 4, wanted: true },
+        { id: "high", label: "High", value: 7, wanted: true },
+      ],
     },
     fixture: "clients/deluge",
     version: "2.2.0",

@@ -1,1 +1,25 @@
-// This directive currently relies on shared component styles.
+#uploadTorrentModal {
+    .upload-torrent-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25em 1em; }
+    .upload-torrent-name { min-width: 0; overflow-wrap: anywhere; }
+    .upload-torrent-size { margin-inline-start: auto; font-weight: normal; white-space: nowrap; }
+    .ui.pointing.menu button.item {
+        background: transparent;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        font: inherit;
+        cursor: pointer;
+        &.active { border-bottom-color: currentColor; }
+        &:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+    }
+    .upload-selection-hint { display: block; margin-bottom: .75em; }
+}
+
+@media (max-height: 680px) {
+    #uploadTorrentModal.ui.modal > .content {
+        // Reserve the modal's vertical margins, heading, and two-line footer.
+        max-height: calc(100dvh - 13rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-block: .7rem;
+    }
+}

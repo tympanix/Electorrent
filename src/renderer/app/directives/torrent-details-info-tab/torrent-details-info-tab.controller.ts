@@ -28,7 +28,9 @@ export class TorrentDetailsInfoTabController {
     this.scope.error = null;
     this.scope.$watchGroup(
       [() => this.scope.torrent, () => this.scope.refresh],
-      () => { void this.load(); },
+      () => {
+        if (!this.scope.loading) void this.load();
+      },
     );
     this.scope.$on("$destroy", () => { this.requestId += 1; });
   }
@@ -104,17 +106,17 @@ export class TorrentDetailsInfoTabController {
         throw new Error("No torrent client is connected");
       }
       const data = await client.getTorrentDetails(torrent);
-      if (requestId !== this.requestId || this.scope.torrent !== torrent) {
+      if (requestId !== this.requestId || this.scope.torrent?.id !== torrent.id) {
         return;
       }
       this.scope.sections = data?.sections || [];
       this.scope.loaded = true;
     } catch (err) {
-      if (requestId === this.requestId && this.scope.torrent === torrent && !this.scope.loaded) {
+      if (requestId === this.requestId && this.scope.torrent?.id === torrent.id && !this.scope.loaded) {
         this.scope.error = err && err.message ? err.message : "Failed to load torrent info";
       }
     } finally {
-      if (requestId === this.requestId && this.scope.torrent === torrent) {
+      if (requestId === this.requestId && this.scope.torrent?.id === torrent.id) {
         this.scope.loading = false;
         this.scope.$evalAsync();
       }

@@ -1,4 +1,4 @@
-<modal size="small" id="uploadTorrentModal" on-show="ctl.onShow()" on-hidden="ctl.onHidden()" ng-ref="ctl.modalref">
+<modal size="small" id="uploadTorrentModal" class="deck-transfer-review" on-show="ctl.onShow()" on-hidden="ctl.onHidden()" ng-ref="ctl.modalref">
     <i class="close icon"></i>
     <div class="header">
         Add Torrent
@@ -8,13 +8,14 @@
     </div>
     <div class="content">
         <form id="upload-torrent-form" ng-submit="ctl.uploadCurrentTorrent()">
+            <div class="ui negative message" ng-if="ctl.uploadError" role="alert">{{ ctl.uploadError }}</div>
             <h4 class="ui header upload-torrent-heading">
-                <span class="upload-torrent-name">{{ ctl.getCurrentTorrentUploadLabel() }}</span>
-                <span class="upload-torrent-size">{{ ctl.getCurrentTorrentUploadSize() | bytes }}</span>
+                <span class="upload-torrent-name" title="{{ ctl.getCurrentTorrentUploadLabel() }}">{{ ctl.getCurrentTorrentUploadLabel() }}</span>
+                <span class="upload-torrent-size" ng-if="ctl.getCurrentTorrentUploadSize() != null">{{ ctl.getCurrentTorrentUploadSize() | bytes }}</span>
             </h4>
-            <div class="ui secondary pointing menu" ng-if="ctl.hasFilesTab()">
-                <a class="item" ng-class="{active: ctl.activeTab === 'general'}" ng-click="ctl.switchTab('general')">General</a>
-                <a class="item" ng-class="{active: ctl.activeTab === 'files'}" ng-click="ctl.switchTab('files')">Files</a>
+            <div class="ui secondary pointing menu upload-file-tabs" ng-if="ctl.hasFilesTab()">
+                <button type="button" class="item" aria-pressed="{{ ctl.activeTab === 'general' }}" ng-class="{active: ctl.activeTab === 'general'}" ng-click="ctl.switchTab('general')">General</button>
+                <button type="button" class="item" aria-pressed="{{ ctl.activeTab === 'files' }}" ng-class="{active: ctl.activeTab === 'files'}" ng-click="ctl.switchTab('files')">Files</button>
             </div>
             <div ng-show="ctl.activeTab === 'general' || !ctl.hasFilesTab()">
                 <torrent-upload-form
@@ -32,10 +33,11 @@
         </form>
     </div>
     <div class="actions">
-        <button type="button" class="ui black button" ng-class="{disabled: ctl.isLoading}" ng-click="ctl.discardCurrentTorrent()">
-            Cancel
+        <span class="upload-selection-hint" role="status" ng-if="ctl.noFilesSelected">Select at least one file to add this torrent.</span>
+        <button type="button" class="ui black button" ng-disabled="ctl.isLoading" ng-click="ctl.discardCurrentTorrent()">
+            {{ torrents.length > 1 ? 'Skip torrent' : 'Cancel' }}
         </button>
-        <button type="submit" form="upload-torrent-form" class="ui green right labeled icon button" ng-class="{disabled: ctl.isLoading}" ng-disabled="ctl.isLoading">
+        <button type="submit" form="upload-torrent-form" class="ui green right labeled icon button" ng-class="{loading: ctl.isLoading}" ng-disabled="ctl.isLoading || ctl.noFilesSelected">
             Add Torrent
             <i class="plus icon"></i>
         </button>

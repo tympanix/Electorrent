@@ -10,6 +10,7 @@ import type {
 } from "@shared/ipc-contract"
 import type { BittorrentRuntime } from "@main/lib/bittorrent/types"
 import type { TorrentActionItem } from "@shared/torrent-actions"
+import { app } from "electron"
 import parseTorrent from "parse-torrent"
 
 const PRIORITY_SKIP = 0
@@ -70,6 +71,8 @@ type MockTorrentInput = Partial<MockTorrent> & {
 }
 
 export class MockBittorrentRuntime implements BittorrentRuntime {
+    readonly additionalActions = app.commandLine.hasSwitch("test") ? ["addMockedTorrent", "clearMockedTorrents"] : []
+
     readonly actions: TorrentActionItem[] = [
         { role: "start", label: "Start", action: "resume", icon: "play" },
         { role: "stop", label: "Pause", action: "pause", icon: "pause" },
@@ -87,7 +90,7 @@ export class MockBittorrentRuntime implements BittorrentRuntime {
         { role: "set-speed-limits", label: "Set Speed Limits", icon: "dashboard" },
         { role: "set-ratio", label: "Set Ratio", icon: "percent" },
         { role: "remove", label: "Remove", action: "delete", icon: "remove" },
-        { label: "Remove And Delete", action: "deleteAndRemove", icon: "trash", role: "delete" },
+        { label: "Remove And Delete", action: "deleteAndRemove", icon: "trash", role: "delete", deletesLocalData: true },
         { label: "Debug", menu: [
             {
                 label: "Generate 100 Mock Torrents",

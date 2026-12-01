@@ -2,9 +2,10 @@ import { App } from "./e2e_app"
 import { ClickOptions } from "webdriverio";
 import { browser, $, $$ } from '@wdio/globals'
 import { eventually } from "./eventually"
+import { clickVisibleElement } from "./geometry"
 import { waitForModalClose, waitForModalOpen } from "./modal"
 
-export type ColumnName = "decodedName" | "size" | "downloadSpeed" | "uploadSpeed" | "uploaded" | "downloadLimit" | "uploadLimit" | "percent" | "label" | "dateAdded" | "dateCompleted" | "peersConnected" | "seedsConnected" | "torrentQueueOrder" | "eta" | "ratio" | "ratioLimit"
+export type ColumnName = "statusMessage" | "decodedName" | "size" | "downloadSpeed" | "uploadSpeed" | "uploaded" | "downloadLimit" | "uploadLimit" | "percent" | "label" | "dateAdded" | "dateCompleted" | "peersConnected" | "seedsConnected" | "torrentQueueOrder" | "eta" | "ratio" | "ratioLimit"
 
 export class Torrent {
   app: App
@@ -43,7 +44,8 @@ export class Torrent {
     const columns = {}
     for await (const e of elem) {
       const colName = await e.getAttribute("data-col")
-      const colText = await e.getText()
+      const colText = colName === "decodedName"
+        ? await e.$(".torrent-name-content").getText() : await e.getText()
       columns[colName] = colText
     }
     return columns
@@ -51,7 +53,7 @@ export class Torrent {
 
   async getColumn(column: ColumnName) {
     const torrent = $(this.query)
-    const elem = torrent.$(`td[data-col='${column}']`)
+    const elem = torrent.$(`td[data-col='${column}']${column === "decodedName" ? " .torrent-name-content" : ""}`)
     return await elem.getText()
   }
 
@@ -60,9 +62,9 @@ export class Torrent {
   }
 
   async waitForStates(states: string[], { timeout = this.timeout } = {}) {
-    await eventually(() => this.getColumn("percent")).satisfies(
+    await eventually(() => this.getColumn("statusMessage")).satisfies(
       `include one of ${states.join(", ")}`,
-      (percent) => states.some((state) => percent.toLowerCase().includes(state.toLowerCase())),
+      (status) => states.some((state) => status.toLowerCase().includes(state.toLowerCase())),
       { timeout },
     )
   }
@@ -80,8 +82,8 @@ export class Torrent {
     } catch (err: any) {
       const allState = $("#page-torrents li[data-state=all]")
       await allState.click()
-      const currentValue = await elem.isExisting() ? await this.getColumn("percent") : "<missing>"
-      throw new Error(`${err.message}. Current percent column: ${currentValue || "<empty>"}`)
+      const currentValue = await elem.isExisting() ? await this.getColumn("statusMessage") : "<missing>"
+      throw new Error(`${err.message}. Current State column: ${currentValue || "<empty>"}`)
     }
   }
 
@@ -90,7 +92,7 @@ export class Torrent {
 
     const elem = $(this.query)
     await elem.waitForExist({ timeout: this.timeout })
-    await elem.click()
+    await this.select()
 
     const buttonElem = $(button)
     await buttonElem.waitForEnabled()
@@ -148,7 +150,7 @@ export class Torrent {
   }
 
   async openDetailsPanel() {
-    await this.clickContextMenu("details")
+    await clickVisibleElement(`${this.query} .torrent-details-trigger`)
 
     const panel = $("[data-role='torrent-details-panel']")
     await panel.waitForDisplayed({ timeout: this.timeout })
@@ -166,12 +168,25 @@ export class Torrent {
   }
 
   async closeDetailsPanel() {
-    const panel = $("[data-role='torrent-details-panel']")
-    await panel.waitForDisplayed({ timeout: this.timeout })
-
-    const closeButton = panel.$("[data-role='torrent-details-close']")
-    await closeButton.waitForDisplayed({ timeout: this.timeout })
-    await closeButton.click()
+    const selector = "[data-role='torrent-details-panel']"
+    const panel = $(selector)
+    const puppeteer = await browser.getPuppeteer()
+    const renderer = (await puppeteer.pages()).find(page => page.url().startsWith("file:") && page.url().endsWith("/index.html"))
+    if (!renderer) throw new Error("Electron renderer page not found")
+    const closeButton = await renderer.waitForSelector(`${selector} [data-role='torrent-details-close']`, { visible: true, timeout: this.timeout })
+    if (!closeButton) throw new Error("Torrent details close button unavailable")
+    // Use the actual viewport location of the zoomed control. ChromeDriver
+    // can report an offset center and hit the menu or the detail body instead.
+    try {
+      await closeButton.scrollIntoView()
+      await renderer.waitForFunction(button => {
+        const box = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+      }, { timeout: this.timeout }, closeButton)
+      await closeButton.click()
+    } finally {
+      await closeButton.dispose()
+    }
     await panel.waitForDisplayed({ timeout: this.timeout, reverse: true })
   }
 
@@ -296,7 +311,7 @@ export class Torrent {
     const elem = $(this.query)
     await elem.waitForExist()
     await elem.waitForDisplayed()
-    await elem.click()
+    await this.select()
 
     const labelsElem = $("#torrent-action-header dropdown[data-role=labels]")
     await labelsElem.waitForDisplayed()
@@ -356,17 +371,29 @@ export class Torrent {
     await elem.click(options)
   }
 
-  async openContextMenu(options: Partial<ClickOptions> = { button: "right" }) {
-    const elem = $(this.query)
-    await elem.waitForExist()
-    await elem.waitForDisplayed()
-    await elem.scrollIntoView({ block: "center", inline: "center" })
-    await elem.moveTo()
+  async select() {
+    const targetId = await $(this.query).getAttribute("data-id")
+    for (const row of await $$("#torrentTable tr.active[data-id]")) {
+      if (await row.getAttribute("data-id") !== targetId) {
+        const selectedCheckbox = row.$(".terminal-row-check")
+        await selectedCheckbox.waitForClickable()
+        await selectedCheckbox.click()
+        await eventually(() => selectedCheckbox.getAttribute("aria-pressed")).equals("false")
+      }
+    }
+    const checkbox = $(this.query).$(".terminal-row-check")
+    await checkbox.waitForClickable()
+    if (await checkbox.getAttribute("aria-pressed") !== "true") {
+      await checkbox.click()
+    }
+    await eventually(() => checkbox.getAttribute("aria-pressed")).equals("true")
+  }
 
+  async openContextMenu({ x = 0, y = 0 }: Partial<ClickOptions> = {}) {
     const parentWindow = await browser.getWindowHandle()
     for (let attempt = 0; attempt < 3; attempt++) {
       const existingWindowHandles = new Set(await browser.getWindowHandles())
-      await elem.click(options)
+      await clickVisibleElement(`${this.query} [data-col="decodedName"] .torrent-name-content`, "right", { x, y })
       try {
         const contextMenuWindow = await browser.waitUntil(async () => {
           const handles = await browser.getWindowHandles()
@@ -417,7 +444,7 @@ export class Torrent {
   }
 
   async checkInState(states: string[]) {
-    const allStates = ["all", "downloading", "finished", "seeding", "stopped", "error"];
+    const allStates = [...new Set(["all", "downloading", "finished", "seeding", "error", ...states])];
 
     for (const state of allStates.reverse()) {
       const stateBtn = $(`#page-torrents li[data-state=${state}]`)

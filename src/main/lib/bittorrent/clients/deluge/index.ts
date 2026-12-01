@@ -1,7 +1,6 @@
-import request from "request"
-import parseTorrent from "parse-torrent"
+import request from "@cypress/request"
 
-import type { BittorrentFilePriority, BittorrentFileSelection, BittorrentServerConfig, BittorrentTorrentDetailsData, BittorrentTorrentDetailsFile, BittorrentTorrentDetailsTracker, BittorrentTorrentPeer, TorrentClientConnection } from "@shared/ipc-contract"
+import type { BittorrentFilePriority, BittorrentFileSelection, BittorrentRenameTorrentEntryRequest, BittorrentServerConfig, BittorrentTorrentDetailsData, BittorrentTorrentDetailsFile, BittorrentTorrentDetailsTracker, BittorrentTorrentPeer, TorrentClientConnection } from "@shared/ipc-contract"
 import {
     defer,
     HTTP_LOGIN_TIMEOUT,
@@ -31,6 +30,7 @@ const DELUGE_TORRENT_FIELDS = [
     "ratio",
     "save_path",
     "seeds_peers_ratio",
+    "seeding_time",
     "storage_mode",
     "stop_at_ratio",
     "stop_ratio",
@@ -64,6 +64,7 @@ const DELUGE_TORRENT_DETAIL_FIELDS = [
     "num_pieces",
     "owner",
     "piece_length",
+    "prioritize_first_last",
     "prioritize_first_last_pieces",
     "private",
     "remove_at_ratio",
@@ -85,10 +86,18 @@ const DELUGE_TORRENT_DETAIL_FIELDS = [
 const DELUGE_TORRENT_FILES_FIELDS = ["files", "file_progress", "file_priorities"]
 const DELUGE_FILE_PRIORITIES: readonly BittorrentFilePriority[] = Object.freeze([
     { id: "skip", label: "Skip", value: 0, wanted: false },
-    { id: "normal", label: "Normal", value: 1, wanted: true },
-    { id: "high", label: "High", value: 2, wanted: true },
-    { id: "highest", label: "Highest", value: 5, wanted: true },
+    { id: "low", label: "Low", value: 1, wanted: true },
+    { id: "normal", label: "Normal", value: 4, wanted: true },
+    { id: "high", label: "High", value: 7, wanted: true },
 ])
+const LEGACY_DELUGE_FILE_PRIORITIES: readonly BittorrentFilePriority[] = Object.freeze([
+    { id: "skip", label: "Skip", value: 0, wanted: false },
+    { id: "normal", label: "Normal", value: 1, wanted: true },
+    { id: "high", label: "High", value: 5, wanted: true },
+    { id: "highest", label: "Highest", value: 7, wanted: true },
+])
+const DELUGE_PRIORITY_GROUPS = [0, 1, 1, 1, 4, 7, 7, 7]
+const LEGACY_DELUGE_PRIORITY_GROUPS = [0, 1, 5, 5, 5, 5, 5, 7]
 
 export class DelugeRuntime implements BittorrentRuntime {
     readonly actions: TorrentActionItem[] = [
@@ -103,7 +112,7 @@ export class DelugeRuntime implements BittorrentRuntime {
         { role: "set-speed-limits", label: "Set Speed Limits", icon: "dashboard" },
         { role: "set-ratio", label: "Set Ratio", icon: "percent" },
         { role: "remove", label: "Remove", action: "remove", icon: "remove" },
-        { label: "Remove and delete", action: "removeAndDelete", icon: "trash", role: "delete" },
+        { label: "Remove and delete", action: "removeAndDelete", icon: "trash", role: "delete", deletesLocalData: true },
     ]
     private url(server: BittorrentServerConfig, endpoint?: string) {
         return serverUrl(server, endpoint)
@@ -113,13 +122,39 @@ export class DelugeRuntime implements BittorrentRuntime {
 
     private rpcUrl = ""
 
-    private uploadUrl = ""
-
     private requestOptions: Record<string, any> = {}
 
+    private acceptSessionCookies(response: any) {
+        const serverTime = Date.parse(response?.headers?.date)
+        const skew = Date.now() - serverTime
+        const headers = response?.headers?.["set-cookie"]
+        const jar = this.requestOptions.jar
+        if (!Number.isFinite(skew) || Math.abs(skew) < 60_000 || !Array.isArray(headers) || !jar) return
+
+        // Deluge sends an absolute Expires date. Interpret its lifetime using the
+        // server's Date header so a fast local clock does not discard a new login.
+        for (const header of headers) {
+            const cookie = request.cookie(header)
+            if (!cookie || cookie.maxAge != null || !(cookie.expires instanceof Date)) continue
+            cookie.expires = new Date(cookie.expires.getTime() + skew)
+            jar.setCookie(cookie, this.rpcUrl, { ignoreError: true })
+        }
+    }
+
     private supportsLabels = false
+    private legacyPriorityScale = false
+
+    private lastLabels: string[] = []
 
     private downloadLocation: string | null = null
+
+    private get filePriorities() {
+        return this.legacyPriorityScale ? LEGACY_DELUGE_FILE_PRIORITIES : DELUGE_FILE_PRIORITIES
+    }
+
+    private get normalFilePriority() {
+        return this.legacyPriorityScale ? 1 : 4
+    }
 
     private getUploadOptions(options?: Record<string, any>) {
         if (!options) {
@@ -131,7 +166,7 @@ export class DelugeRuntime implements BittorrentRuntime {
             : []
         const filePriorities = fileSelection.length > 0
             ? fileSelection.reduce<number[]>((priorities, file) => {
-                priorities[file.index] = file.wanted ? 1 : 0
+                priorities[file.index] = file.wanted ? this.normalFilePriority : 0
                 return priorities
             }, [])
             : undefined
@@ -169,13 +204,29 @@ export class DelugeRuntime implements BittorrentRuntime {
                 return
             }
 
+            this.acceptSessionCookies(res)
+
             if (!res || res.statusCode !== 200) {
                 cb(new Error("Invalid response from deluge API"))
                 return
             }
 
-            if (body?.error) {
-                cb(new Error(body.error.message))
+            if (!body || typeof body !== "object" || Array.isArray(body)) {
+                cb(new Error("Invalid response from deluge API"))
+                return
+            }
+
+            if (body.error) {
+                const message = body.error.message || "Deluge API request failed"
+                cb(Object.assign(new Error(message), {
+                    code: /not authenticated/i.test(message) ? "DELUGE_SESSION_EXPIRED" : "DELUGE_RPC_ERROR",
+                    method,
+                }))
+                return
+            }
+
+            if (!Object.prototype.hasOwnProperty.call(body, "result")) {
+                cb(new Error("Invalid response from deluge API"))
                 return
             }
 
@@ -183,25 +234,11 @@ export class DelugeRuntime implements BittorrentRuntime {
         })
     }
 
-    private uploadTorrentPayload(torrent: Uint8Array | Buffer, cb: (err: any, body?: any) => void) {
-        const uploadRequest = request({
-            ...this.requestOptions,
-            method: "POST",
-            url: this.uploadUrl,
-            json: true,
-            gzip: true,
-        }, (err: any, _res: any, body: any) => cb(err, body))
-
-        uploadRequest.form().append("file", Buffer.isBuffer(torrent) ? torrent : Buffer.from(torrent), {
-            contentType: "application/x-bittorrent",
-        })
-    }
-
-    private addUploadedTorrent(path: string, config: Record<string, any> | undefined, cb: (err: any, value?: any) => void) {
+    private async addUploadedTorrent(path: string, config: Record<string, any>): Promise<string> {
         const options: Record<string, any> = {
             file_priorities: [],
             add_paused: false,
-            compact_allocation: false,
+            pre_allocate_storage: false,
             max_connections: -1,
             max_download_speed: -1,
             max_upload_slots: -1,
@@ -211,7 +248,13 @@ export class DelugeRuntime implements BittorrentRuntime {
         }
         delete options.label
 
-        this.rpc("web.add_torrents", [[{ path, options }]], cb)
+        const result = await defer<unknown>((done) => this.rpc("web.add_torrents", [[{ path, options }]], done))
+        const added = Array.isArray(result) && result.length === 1 ? result[0] : null
+        if (Array.isArray(added) && added[0] === true && typeof added[1] === "string" && added[1].trim()) {
+            return added[1]
+        }
+        const reason = Array.isArray(added) && added[0] === false && typeof added[1] === "string" && added[1].trim()
+        throw new Error(reason || "Deluge did not confirm the add. The torrent may already exist or its metadata may be invalid.")
     }
 
     private async applyUploadedTorrentLabel(hash: string | undefined, label?: string) {
@@ -256,7 +299,6 @@ export class DelugeRuntime implements BittorrentRuntime {
 
     async connect(server: BittorrentServerConfig): Promise<TorrentClientConnection> {
         this.rpcUrl = this.url(server, "json")
-        this.uploadUrl = this.url(server, "upload")
         this.requestId = 0
         this.requestOptions = {
             timeout: HTTP_REQUEST_TIMEOUT,
@@ -282,6 +324,7 @@ export class DelugeRuntime implements BittorrentRuntime {
         if (typeof version !== "string" || !version.trim()) {
             throw new Error("Deluge did not return its version")
         }
+        this.legacyPriorityScale = version.trim().startsWith("1.")
 
         try {
             const enabledPlugins = await defer<string[]>((done) => this.rpc("core.get_enabled_plugins", [], done))
@@ -301,7 +344,8 @@ export class DelugeRuntime implements BittorrentRuntime {
                 magnetLinks: Array.isArray(methods) && methods.includes("core.add_torrent_magnet"),
                 labels: this.supportsLabels,
                 uploadFileSelection: true,
-                filePriorities: DELUGE_FILE_PRIORITIES,
+                filePriorities: this.filePriorities,
+                renameTorrentEntries: true,
                 torrentDetails: true,
                 torrentPeers: true,
                 torrentTrackers: true,
@@ -328,17 +372,32 @@ export class DelugeRuntime implements BittorrentRuntime {
             : DELUGE_TORRENT_FIELDS.filter((field) => field !== "label")
         const [snapshot, labels, freeDiskSpace] = await Promise.all([
             defer<Record<string, any>>((done) => this.rpc("web.update_ui", [fields, {}], done)),
-            this.supportsLabels
-                ? defer<string[]>((done) => this.rpc("label.get_labels", [], done))
-                : Promise.resolve([]),
-            this.getFreeDiskSpace(),
+            this.getSnapshotLabels(),
+            this.getFreeDiskSpace().catch(() => null),
         ])
+
+        if (snapshot?.connected === false) {
+            throw new Error("Deluge Web is disconnected from its daemon")
+        }
+        if (!snapshot || typeof snapshot.torrents !== "object" || snapshot.torrents === null || Array.isArray(snapshot.torrents)) {
+            throw new Error("Invalid torrent snapshot from Deluge")
+        }
 
         return {
             ...snapshot,
-            labels: Array.isArray(labels) ? labels : [],
+            labels,
             freeDiskSpace,
         }
+    }
+
+    private async getSnapshotLabels(): Promise<string[]> {
+        if (!this.supportsLabels) return []
+        // The torrent snapshot is authoritative for connection health. Transient
+        // plugin failures should not remove the user's labels or reconnect Web.
+        const labels = await defer<string[]>((done) => this.rpc("label.get_labels", [], done, 5000))
+            .catch(() => null)
+        if (Array.isArray(labels)) this.lastLabels = labels.filter(label => typeof label === "string")
+        return this.lastLabels
     }
 
     private async getFreeDiskSpace(): Promise<number | null> {
@@ -346,7 +405,8 @@ export class DelugeRuntime implements BittorrentRuntime {
             return null
         }
 
-        const value = await defer<number>((done) => this.rpc("core.get_free_space", [this.downloadLocation], done))
+        const value = await defer<number | string | null>((done) => this.rpc("core.get_free_space", [this.downloadLocation], done, 5000))
+        if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null
         const numeric = typeof value === "number" ? value : Number(value)
         return Number.isFinite(numeric) && numeric >= 0 ? numeric : null
     }
@@ -399,7 +459,7 @@ export class DelugeRuntime implements BittorrentRuntime {
                 moveCompleted: details.move_completed ?? null,
                 moveCompletedPath: details.move_completed_path ?? null,
                 nextAnnounce: details.next_announce ?? null,
-                prioritizeFirstLast: details.prioritize_first_last_pieces ?? null,
+                prioritizeFirstLast: details.prioritize_first_last ?? details.prioritize_first_last_pieces ?? null,
                 sequentialDownload: details.sequential_download ?? null,
                 shared: details.shared ?? null,
                 removeAtRatio: details.remove_at_ratio ?? null,
@@ -417,40 +477,84 @@ export class DelugeRuntime implements BittorrentRuntime {
     }
 
     async getTorrentFiles(hash: string): Promise<BittorrentTorrentDetailsFile[]> {
-        const details = await defer<Record<string, any>>((done) => this.rpc("web.get_torrent_status", [hash, DELUGE_TORRENT_FILES_FIELDS], done))
+        const details = await this.getTorrentFileStatus(hash)
         const files = Array.isArray(details.files) ? details.files : []
         const fileProgress = Array.isArray(details.file_progress) ? details.file_progress : []
         const filePriorities = Array.isArray(details.file_priorities) ? details.file_priorities : []
+        const groups = this.legacyPriorityScale ? LEGACY_DELUGE_PRIORITY_GROUPS : DELUGE_PRIORITY_GROUPS
 
-        return files.map((file: any, index: number) => {
-                const priority = filePriorities[index] != null ? Number(filePriorities[index]) : undefined
-                const progressValue = typeof fileProgress[index] === "number"
-                    ? fileProgress[index]
-                    : (Number(fileProgress[index]) || 0)
+        return files.map((file: any, position: number) => {
+            const index = file.index == null ? position : Number(file.index)
+            const rawPriority = filePriorities[index] != null ? Number(filePriorities[index]) : undefined
+            const priority = rawPriority === undefined ? undefined : groups[rawPriority] ?? rawPriority
+            return {
+                index,
+                path: file.path || "",
+                name: (file.path || "").split(/[/\\]/).pop() || "",
+                size: typeof file.size === "number" ? file.size : (parseInt(String(file.size), 10) || 0),
+                progress: Math.max(0, Math.min(1, Number(fileProgress[index]) || 0)),
+                priority,
+                wanted: priority !== 0,
+            }
+        })
+    }
 
-                return {
-                    index: file.index != null ? Number(file.index) : index,
-                    path: file.path || "",
-                    name: (file.path || "").split(/[/\\]/).pop() || "",
-                    size: typeof file.size === "number" ? file.size : (parseInt(String(file.size), 10) || 0),
-                    progress: Math.max(0, Math.min(1, progressValue)),
-                    priority,
-                    wanted: priority !== 0,
-                }
-            })
+    private getTorrentFileStatus(hash: string) {
+        return defer<Record<string, any>>((done) => this.rpc("web.get_torrent_status", [hash, DELUGE_TORRENT_FILES_FIELDS], done))
     }
 
     async setTorrentFilePriority(hash: string, fileIndexes: number[], priorityId: string): Promise<void> {
-        const priority = DELUGE_FILE_PRIORITIES.find((item) => item.id === priorityId)
+        const priority = this.filePriorities.find((item) => item.id === priorityId)
         if (!priority) throw new Error(`Unsupported Deluge file priority: ${priorityId}`)
         if (!fileIndexes.length) return
 
-        const files = await this.getTorrentFiles(hash)
-        const priorities = files.map((file) => file.priority ?? 1)
+        const details = await this.getTorrentFileStatus(hash)
+        const files = Array.isArray(details.files) ? details.files : []
+        const priorities: number[] = Array.isArray(details.file_priorities) && details.file_priorities.length
+            ? [...details.file_priorities] : files.map(() => this.normalFilePriority)
         fileIndexes.forEach((index) => {
-            if (index >= 0 && index < priorities.length) priorities[index] = priority.value
+            if (Number.isInteger(index) && index >= 0 && index < priorities.length) priorities[index] = priority.value
         })
-        await defer<void>((done) => this.rpc("core.set_torrent_file_priorities", [hash, priorities], done))
+        const result = await defer<unknown>((done) => this.rpc("core.set_torrent_options", [[hash], { file_priorities: priorities }], done))
+        if (result === false) throw new Error("Deluge declined the file priority change")
+    }
+
+    async renameTorrentEntry({ id, path, name, index }: BittorrentRenameTorrentEntryRequest): Promise<void> {
+        if (!name || /^\.+$/.test(name) || /[/\\]/.test(name) || [...name].some(char => char.charCodeAt(0) < 32)) {
+            throw new Error("Enter a name without folder separators or control characters")
+        }
+        if (index !== undefined && (!Number.isInteger(index) || index < 0)) throw new Error("Invalid torrent file index")
+        const source = path.replace(/\\/g, "/").replace(/\/+$/, "")
+        if (source.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid file or folder path")
+        const destination = source.slice(0, source.lastIndexOf("/") + 1) + name
+        const files = await this.getTorrentFiles(id)
+        const expected = new Map<number, string>()
+        for (const file of files) {
+            const current = file.path.replace(/\\/g, "/")
+            if (index === undefined ? current.startsWith(source + "/") : index === file.index && current === source) {
+                expected.set(file.index, destination + current.slice(source.length))
+            }
+        }
+        if (!expected.size) throw new Error("The file or folder has moved. Refresh and try again.")
+        if (source === destination) return
+        const destinationKey = destination.toLowerCase()
+        if (files.some(file => {
+            const current = file.path.replace(/\\/g, "/").toLowerCase()
+            return !expected.has(file.index) && (current === destinationKey || current.startsWith(destinationKey + "/"))
+        })) throw new Error("A file or folder with that name already exists")
+
+        const result = index === undefined
+            ? await defer<unknown>(done => this.rpc("core.rename_folder", [id, source + "/", destination + "/"], done))
+            : await defer<unknown>(done => this.rpc("core.rename_files", [id, [[index, destination]]], done))
+        if (result === false) throw new Error("Deluge declined the rename")
+
+        for (let attempt = 0; attempt < 10; attempt++) {
+            if (attempt > 0) await new Promise<void>(resolve => setTimeout(resolve, 300))
+            const current = await this.getTorrentFiles(id)
+            const confirmed = current.filter(file => expected.get(file.index) === file.path.replace(/\\/g, "/"))
+            if (confirmed.length === expected.size) return
+        }
+        throw new Error("Deluge has not confirmed the new name yet")
     }
 
     async getTorrentPeers(hash: string): Promise<BittorrentTorrentPeer[]> {
@@ -475,7 +579,7 @@ export class DelugeRuntime implements BittorrentRuntime {
             }
             return [{
                 url: tracker.url,
-                tier: typeof tracker.tier === "number" ? tracker.tier : Number(tracker.tier) || undefined,
+                tier: tracker.tier != null && Number.isFinite(Number(tracker.tier)) ? Number(tracker.tier) : undefined,
                 status,
             }]
         })
@@ -522,30 +626,28 @@ export class DelugeRuntime implements BittorrentRuntime {
 
         if (this.isMagnetUrl(uri)) {
             const magnetOptions = await this.resolveMagnetConfig(uploadOptions)
-            const hash = parseTorrent(uri).infoHash
-            await defer((done) => this.addUploadedTorrent(uri, magnetOptions, done))
+            const hash = await this.addUploadedTorrent(uri, magnetOptions)
             await this.applyUploadedTorrentLabel(hash, magnetOptions.label)
             return
         }
 
         const uploadPath = await defer<string>((done) => this.rpc("web.download_torrent_from_url", [uri, ""], done))
-        const torrentInfo = await defer<Record<string, any>>((done) => this.rpc("web.get_torrent_info", [uploadPath], done))
-        await defer((done) => this.addUploadedTorrent(uploadPath, uploadOptions, done))
-        await this.applyUploadedTorrentLabel(torrentInfo?.info_hash, uploadOptions.label)
+        const hash = await this.addUploadedTorrent(uploadPath, uploadOptions)
+        await this.applyUploadedTorrentLabel(hash, uploadOptions.label)
     }
 
-    async uploadTorrent(buffer: Uint8Array, _filename: string, options?: Record<string, any>): Promise<void> {
-        const uploadResponse = await defer<any>((done) => this.uploadTorrentPayload(buffer, done))
-        const uploadPath = uploadResponse?.files?.[0]
-
-        if (!uploadPath) {
-            throw new Error("Deluge upload did not return a torrent path")
-        }
-
+    async uploadTorrent(buffer: Uint8Array, filename: string, options?: Record<string, any>): Promise<void> {
         const uploadOptions = this.getUploadOptions(options)
-        const hash = parseTorrent(Buffer.from(buffer)).infoHash
-        await defer((done) => this.addUploadedTorrent(uploadPath, uploadOptions, done))
-        await this.applyUploadedTorrentLabel(hash, uploadOptions.label)
+        const { label, ...torrentOptions } = uploadOptions
+        // Use the same authenticated JSON endpoint as every other core action.
+        // A reverse proxy may expose /json without forwarding Deluge's /upload.
+        const hash = await defer<string>((done) => this.rpc("core.add_torrent_file", [
+            filename || "upload.torrent", Buffer.from(buffer).toString("base64"), torrentOptions,
+        ], done))
+        if (typeof hash !== "string" || !hash.trim()) {
+            throw new Error("Deluge did not add the torrent. It may already exist or the torrent file may be invalid.")
+        }
+        await this.applyUploadedTorrentLabel(hash, label)
     }
 
     resume(hashes: string[]): Promise<void> {
@@ -561,11 +663,22 @@ export class DelugeRuntime implements BittorrentRuntime {
     }
 
     remove(hashes: string[]): Promise<void> {
-        return Promise.all(hashes.map((hash) => defer((done) => this.rpc("core.remove_torrent", [hash, false], done)))).then(() => undefined)
+        return this.removeTorrents(hashes, false)
     }
 
     removeAndDelete(hashes: string[]): Promise<void> {
-        return Promise.all(hashes.map((hash) => defer((done) => this.rpc("core.remove_torrent", [hash, true], done)))).then(() => undefined)
+        return this.removeTorrents(hashes, true)
+    }
+
+    private async removeTorrents(hashes: string[], deleteData: boolean): Promise<void> {
+        await Promise.all(hashes.map(async (hash) => {
+            const removed = await defer((done) => this.rpc("core.remove_torrent", [hash, deleteData], done))
+            // An acknowledged RPC can still report that this torrent was not
+            // removed. Reject the action so its caller reports that failure.
+            if (removed !== true) {
+                throw new Error(`Deluge did not remove torrent ${hash}. The torrent may already be missing or the server refused removal.`)
+            }
+        }))
     }
 
     queueUp(hashes: string[]): Promise<void> {

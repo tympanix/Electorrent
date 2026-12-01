@@ -1,0 +1,868 @@
+/* Native Angular/Electron geometry. Artwork/materials come from Deck's source. */
+// Zoom the content within its existing layout, leaving the title bar and sidebar intact.
+#page-torrents .main-panel > * {
+    zoom: var(--deck-content-scale, .8);
+}
+
+// Toolbar dropdowns extend into the library. Keep their containing layer above
+// the sibling table and its sticky headers in every theme and content size.
+html[data-theme] body #page-torrents .main-panel > .deck-overview {
+    z-index: 4;
+}
+
+// Screenshot-inspired widths. Inline widths from manual resizing take precedence.
+html[data-theme] body #page-torrents #torrentTable {
+    width:100% !important;
+    min-width:max(100%,1280px);
+    table-layout:fixed !important;
+    th { width:120px; }
+    th[data-col="decodedName"] { width:440px; }
+    th[data-col="statusMessage"] { width:75px; }
+    th[data-col="size"] { width:65px; }
+    th[data-col="percent"] { width:100px; }
+    th[data-col="downloadSpeed"], th[data-col="uploadSpeed"] { width:130px; }
+    th[data-col="eta"], th[data-col="ratio"] { width:60px; }
+    th[data-col="seedsConnected"], th[data-col="peersConnected"] { width:90px; }
+    th[data-col="seedingTime"], th[data-col="uploaded"] { width:115px; }
+}
+
+html[data-theme]:not([data-theme="terminal"]) {
+    --deck-radius:var(--theme-radius,12px);
+    --deck-control-radius:var(--theme-control-radius,8px);
+    --torrent-sidebar-width:250px;
+    --torrent-sidebar-collapsed-width:120px;
+    --deck-stat-height:clamp(124px,16vh,140px);
+}
+html[data-theme]:not([data-theme="terminal"]) body .main-panel { background:transparent !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-overview {
+    position:relative; padding:52px 12px 9px; background:transparent !important;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-overview-heading,
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-library-heading { display:none; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stats-grid {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:0;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stats-grid .deck-stat-card {
+    display:flex !important; flex-direction:column !important; align-items:center !important;
+    justify-content:flex-start !important; min-height:0 !important; height:var(--deck-stat-height) !important;
+    padding:7px 10px 6px !important; gap:6px 0 !important; text-align:center;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-icon {
+    display:grid; place-items:center; width:36px; height:32px; flex:0 0 32px; margin:0;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-copy { display:flex; flex-direction:column; align-items:center; gap:0; width:calc(100% - 70px); }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-copy > span { position:static !important; font-size:11px !important; line-height:1.3; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-copy > strong { font-size:21px !important; line-height:1.06; margin:1px 0 0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-copy > small { font-size:11px !important; line-height:1.2; margin:1px 0 0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-chart {
+    display:block !important; position:relative !important; inset:auto !important; width:min(72%,190px) !important;
+    height:17px !important; margin:0 !important; padding:0 !important;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-accent { display:none; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-control-strip {
+    position:absolute !important; inset:7px 12px auto !important; display:flex; align-items:center;
+    height:35px !important; min-height:35px !important; margin:0 !important; padding:0 !important;
+    border:0 !important; background:transparent !important; box-shadow:none !important; backdrop-filter:none;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-control-strip .actions.right { justify-content:flex-end; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-control-strip .ui.button {
+    min-height:29px !important; height:29px; padding:6px 8px !important; font-size:11px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-control-strip .ui.input > input {
+    min-height:31px !important; height:31px !important; font-size:13px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .main-content {
+    margin:0 12px 12px !important; padding:0 !important; border:1px solid var(--line-strong);
+    border-radius:var(--theme-radius,9px); background:var(--surface); min-height:100px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable { margin:0 !important; background:transparent !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable thead th {
+    height:32px; padding:0 14px !important; font-size:13px !important; font-weight:750 !important;
+    text-align:center !important; background:var(--core-head,var(--surface-3)) !important;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable tbody td {
+    height:40px; padding:0 8px !important; background:transparent !important;
+    text-align:center !important; font-size:13px !important; font-weight:650 !important;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable tbody td[data-col="decodedName"] { text-align:left !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable .torrent-name-content { font-size:13px !important; font-weight:650 !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable tbody tr:nth-child(even) { background:color-mix(in srgb,var(--text) 3%,transparent); }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable tbody tr:hover,
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable tbody tr.active { background:var(--cyan-soft) !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable .rz-handle { width:16px; right:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable .rz-handle::after { background:var(--line-strong) !important; height:8px; width:1.5px; border-radius:2px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable .rz-handle:hover::after { background:var(--cyan) !important; box-shadow:0 0 5px var(--cyan); }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar .sidebar-scroll { padding:12px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar .deck-sidebar-add {
+    width:150px !important; height:39px; min-height:39px; margin:0 auto 16px !important; padding:0 10px !important;
+    display:flex; align-items:center; justify-content:center; font-size:14px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar .nav > li {
+    display:grid; grid-template-columns:20px minmax(0,1fr) 20px; align-items:center; gap:8px;
+    height:39px; min-height:39px; margin:2px 0; padding:0 10px; font-size:13px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent-sidebar-item-label { text-align:center; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sort.label { background:none !important; border:0 !important; margin:0; padding:0; min-width:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav { display:flex; flex-direction:column; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav > li[data-state="all"] { order:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav > li[data-state="active"] { order:1; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav > li[data-state="downloading"] { order:2; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav > li[data-state="seeding"] { order:3; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav > li[data-state="paused"] { order:4; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .nav > li[data-state="error"] { order:5; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .status-bar { margin:0 12px 12px; border:1px solid var(--line-strong); border-radius:var(--theme-radius,9px); min-height:38px; background:var(--surface); }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-progress { display:grid !important; grid-template-rows:auto auto; gap:2px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-progress-value { position:static !important; grid-row:2; font-size:11px; text-align:center; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .theme-detail { position:absolute !important; width:46px; height:46px; right:12px; top:34px; opacity:.22; pointer-events:none; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .theme-detail-left { left:12px; right:auto; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .sports-masthead { display:flex; margin:0 0 9px; min-height:55px; }
+html[data-theme="matrix"][data-theme] body #page-torrents #torrentTable th { background:linear-gradient(180deg,#102519,#0b1a10) !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .matrix-mark i { font-style:normal; }
+html[data-theme="matrix"][data-theme] body #page-torrents i.icon { font-family:icons !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .main-content > div { position:relative; z-index:1; }
+/* Darkhand's clean inset shell, compact content-sized table and empty details. */
+html[data-theme="darkhand"][data-theme] body .main.wrapper { background:var(--bg) !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents { padding:16px 16px 0; }
+html[data-theme="darkhand"][data-theme] body torrent-sidebar { left:16px; top:16px; bottom:12px; width:248px; }
+/* The native sidebar wrapper must not show square gray corners behind the card. */
+html[data-theme="darkhand"][data-theme] body #page-torrents torrent-sidebar {
+    height:auto !important;
+    max-height:none !important;
+    background:transparent !important;
+    border:0 !important;
+    box-shadow:none !important;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .torrent.sidebar .torrent-sidebar-footer {
+    padding:12px 16px 16px !important;
+    min-height:58px;
+    align-items:center;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .torrent.sidebar { border:1px solid var(--line) !important; border-radius:18px !important; width:100% !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .torrent.sidebar .sidebar-scroll { padding:0 0 12px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-brand { padding:0 30px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-sidebar-add { margin:16px auto !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .main-panel { width:calc(100% - var(--torrent-sidebar-width) - 16px); }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-overview { padding:52px 0 16px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .main-content { flex:0 1 auto; min-height:0 !important; max-height:calc(100vh - 300px); margin:0 0 16px !important; border-radius:18px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents #torrentTable th { background:var(--surface-2) !important; text-transform:uppercase; letter-spacing:.06em; }
+html[data-theme="darkhand"][data-theme] body #page-torrents #torrentTable tbody td { height:34px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .status-bar { margin:auto 0 12px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-progress-track { height:14px !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents.is-sidebar-collapsed torrent-sidebar { width:120px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents.is-sidebar-collapsed .dh-brand { justify-content:center; padding:0; }
+html[data-theme="darkhand"][data-theme] body #page-torrents.is-sidebar-collapsed .dh-brand span { display:none; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .torrent-sidebar-toggle { display:block !important; }
+html[data-theme] body settings-general .ui.cards > .ui.card.deck-theme-settings { width:calc(100% - 2em) !important; }
+html[data-theme] body settings-general .deck-theme-search {
+    display: grid;
+    gap: .4em;
+    margin-top: .8em;
+    color: var(--text);
+    text-align: start;
+}
+html[data-theme] body settings-general .deck-theme-search input {
+    width: 100%;
+    min-height: 2.4em;
+    padding: .45em .65em;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--deck-control-radius, 8px);
+    background: var(--surface-2);
+    color: var(--text);
+}
+html[data-theme] body settings-general .ui.card > .content.deck-theme-gallery {
+    display:block;
+    flex:0 0 auto;
+    width:100%;
+    min-width:0;
+    max-height:clamp(240px, 56vh, 620px);
+    overflow:auto;
+    padding:12px !important;
+}
+html[data-theme] body settings-general .deck-theme-gallery::before,
+html[data-theme] body settings-general .deck-theme-gallery::after { content:none; }
+html[data-theme] body settings-general .deck-theme-category {
+    display:grid;
+    width:100%;
+    min-width:0;
+    grid-template-columns:repeat(auto-fill,minmax(min(clamp(120px, 15vw, 185px),100%),1fr));
+    gap:10px;
+    margin:0 0 16px;
+}
+html[data-theme] body settings-general .deck-theme-category h3 {
+    grid-column: 1/-1;
+    margin: 6px 0 2px;
+    font-size: 13px;
+    color: var(--text);
+}
+html[data-theme] body settings-general .deck-theme-category .deck-theme-preview {
+    display:flex;
+    flex-direction:column;
+    width:100%;
+    min-width:0;
+    margin:0;
+}
+html[data-theme] body settings-general .deck-theme-jump {
+    position: sticky;
+    z-index: 2;
+    top: -12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: -12px -12px 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+
+    button {
+        border: 1px solid var(--line-strong);
+        border-radius: var(--deck-control-radius, 8px);
+        padding: 5px 9px;
+        background: var(--surface-2);
+        color: var(--text);
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+        &:hover { border-color: var(--cyan); }
+    }
+}
+html[data-theme] body settings-general .deck-theme-preview {
+    position: relative;
+    .deck-theme-preview-label { width: 100%; padding: 8px 10px; font-size: 12px; }
+    .check.icon {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        margin: 0;
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--cyan);
+    }
+    &:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+}
+@media(max-width:1100px) {
+    html[data-theme]:not([data-theme="terminal"]) { --torrent-sidebar-width:200px; }
+    html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-stat-copy { width:100%; }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .main-panel { width:calc(100% - var(--torrent-sidebar-width) - 16px); }
+}
+// Fomantic checks animation names before opening dialogs. Keep the name while
+// making the animation imperceptible, instead of preventing dialogs from opening.
+@media(prefers-reduced-motion:reduce) {
+    html[data-theme] *,html[data-theme] *::before,html[data-theme] *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+
+html[data-theme]:not([data-theme="terminal"]) body .app-content,
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents { background:transparent !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-overview {
+    min-height:0 !important; height:auto !important; display:block !important;
+    flex:0 0 auto !important; padding:52px 12px 9px !important;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents { --torrent-sidebar-width:250px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents.is-sidebar-collapsed { --torrent-sidebar-width:120px; }
+html[data-theme]:not([data-theme="terminal"]) body .main.wrapper { min-height:0 !important; height:100vh; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .main-content { flex:1 1 auto; max-height:none !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-overview { padding:52px 0 16px !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .main-content { flex:0 1 auto; max-height:calc(100vh - 300px) !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar {
+    width:100% !important; min-width:0 !important; height:100%; position:relative !important; inset:auto !important;
+}
+html[data-theme] body #page-torrents i.icon { font-family:icons !important; font-style:normal !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent-sidebar-item-label { text-overflow:clip; min-width:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar .nav > li { width:auto !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .main-content > div { position:relative; z-index:1; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-stats-grid { display:none !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-overview { padding:52px 0 10px !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches {
+    margin:0; padding:0 10px; min-height:30px; justify-content:flex-start;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-overview { margin:0 0 16px; flex:0 0 auto; order:2; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .main-panel { position:relative; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .main-content { order:1; }
+html[data-theme="darkhand"][data-theme] body #page-torrents.dh-stats-above .dh-overview { order:0; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-overview { order:-1; }
+html[data-theme="darkhand"][data-theme] body #page-torrents torrent-details-panel { order:3; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .status-bar { order:4; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-stat > i { font-size:20px; margin:0; line-height:44px; display:grid; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-plot svg { height:125px; width:100%; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-overview .dh-stat strong { font-size:18px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches button { cursor:pointer; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .torrent-details-panel { border:1px solid var(--line); border-radius:18px; margin-bottom:16px; background:var(--dh-panel-finish); }
+html[data-theme="mets"][data-theme] body #page-torrents .mets-masthead { flex:0 0 auto; min-height:60px; margin:0 0 9px; }
+html[data-theme="mets"][data-theme] body #page-torrents .sports-motif { max-width:120px; max-height:120px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .terminal-session-actions {
+    display:flex !important; order:3; align-items:center; gap:3px; margin-left:7px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .terminal-session-actions button {
+    cursor:pointer; height:29px; padding:0 8px; border:1px solid var(--line-strong);
+    border-radius:var(--theme-control-radius,6px); color:var(--text);
+    background:linear-gradient(180deg,var(--surface-3),var(--surface)); font-size:10px; white-space:nowrap;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .terminal-preferences {
+    display:block; cursor:pointer; border:0; background:none; color:var(--muted); font-size:12px;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent-sidebar-footer { justify-content:flex-start; gap:8px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-control-strip .actions.left { flex:0 1 auto; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-control-strip .actions.right { flex:1 1 auto; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent-sidebar-footer .torrent-sidebar-toggle { margin:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .main-panel { container-type:inline-size; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable .terminal-name-cell { display:flex; min-width:0; align-items:center; gap:6px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable .torrent-name-content { max-width:max(140px,calc(100cqw - 950px)); width:auto; min-width:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .terminal-row-check {
+    display:block; position:relative; flex:0 0 15px; width:15px; height:15px; cursor:pointer;
+    border:1px solid var(--line-strong); border-radius:4px; background:transparent; color:var(--cyan); font-size:0; padding:0;
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .terminal-row-check[aria-pressed="true"]::after { content:"✓"; display:block; font:12px/13px sans-serif; }
+.deck-row-state { display:none; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-row-state {
+    display:grid; place-items:center; flex:0 0 28px; width:28px; height:28px; border-radius:var(--theme-control-radius,6px);
+    color:var(--cyan); background:var(--cyan-soft);
+}
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-row-state i { margin:0; font-size:13px; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .terminal-session-actions button { font-family:inherit; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .deck-sidebar-caption { text-align:center; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents #torrentTable tbody td { border-radius:0 !important; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar .nav > li > .icon { margin:0; }
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar .torrent.sort.label { color:var(--muted) !important; font-size:11px; }
+html[data-theme="matrix"][data-theme] body #page-torrents #torrentTable th .rz-handle::after { box-shadow:none; background:#89c996 !important; }
+/* Deck 1.0.78 Matrix uses a cinematic masthead and horizontal telemetry. */
+html[data-theme]:not([data-theme="terminal"]) body #page-torrents .torrent.sidebar { padding:0 !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .torrent.sidebar .sidebar-scroll { padding:26px 16px 20px; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-overview { padding:64px 20px 16px !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stats-grid { gap:12px; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stats-grid .deck-stat-card {
+    display:block !important; height:96px !important; padding:17px 18px !important; text-align:left !important;
+}
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy { display:block !important; width:100%; text-align:left; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy > span,
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy > strong,
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy > small { display:block !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy > span { font:9px/1.3 var(--matrix-mono) !important; letter-spacing:.2em; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy > strong { font:500 24px/1.3 var(--matrix-ui) !important; margin:5px 0 4px; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-copy > small { font:9px/1.3 var(--matrix-mono) !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-stat-chart { position:absolute !important; inset:auto 16px 16px auto !important; width:34% !important; height:25px !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents #torrentTable thead th { height:42px; background:#0e1511 !important; text-transform:none; letter-spacing:0; }
+html[data-theme="matrix"][data-theme] body #page-torrents #torrentTable tbody td { height:56px; font-family:var(--matrix-mono) !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents #torrentTable .torrent-name-content { font-family:var(--matrix-ui) !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-sidebar-add { width:100% !important; height:42px; }
+html[data-theme="matrix"][data-theme] body #page-torrents .deck-progress-track { height:22px !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .main-content { background:#0c1110 !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .main-content::before,
+html[data-theme="matrix"][data-theme] body #page-torrents .main-content::after { content:none !important; }
+html[data-theme="matrix"][data-theme] body #page-torrents .matrix-identity { border:0; background:none; box-shadow:none; }
+.deck-matrix-preview { background:linear-gradient(90deg,#080d0bbd,transparent),url('../../assets/deck/matrix-atmosphere.webp') center/cover; color:#63f99a; }
+@media(max-height:740px) { html[data-theme="matrix"][data-theme] body #page-torrents .matrix-masthead { height:148px; } }
+
+/* Smaller visible grips; retain the full resize hit target. */
+html[data-theme] body #page-torrents #torrentTable.ui.table th .rz-handle::after {
+  top:50% !important;
+  bottom:auto !important;
+  height:8px !important;
+  width:1.5px !important;
+  opacity:.8 !important;
+  transform:translateY(-50%) !important;
+}
+html[data-theme="terminal"] body #page-torrents #torrentTable.ui.table th .rz-handle::after {
+  width:1px !important;
+}
+
+/* Keep Darkhand's actions, centered search, and layout choices in one toolbar. */
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(240px,34%) minmax(0,1fr);
+    align-items:center;
+    gap:12px;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-left {
+    grid-column:1;
+    display:flex;
+    min-width:0;
+    align-items:center;
+    gap:8px;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip .actions.left {
+    flex:0 1 auto;
+    min-width:0;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-left .terminal-session-actions {
+    flex:0 0 auto;
+    gap:4px;
+    margin:0;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-search {
+    grid-column:2;
+    min-width:0;
+    width:100%;
+    max-width:none !important;
+    justify-self:center;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-search .ui.fluid.search { width:100%; max-width:none; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-search .ui.input { width:100%; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-right {
+    grid-column:3;
+    display:flex;
+    min-width:0;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip .actions.right { flex:0 0 auto; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches {
+    position:static !important;
+    inset:auto !important;
+    display:flex !important;
+    flex:1 1 auto;
+    justify-content:flex-end !important;
+    flex-wrap:nowrap;
+    gap:8px;
+    min-height:0;
+    margin:0 !important;
+    padding:0 !important;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches > div { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches > div > div { display:flex; gap:0; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches button { height:25px; min-height:25px; padding:0 7px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:10px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches button[aria-pressed="true"] { background:var(--cyan); color:var(--accent-fg); }
+@media(max-width:1250px) {
+    html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip {
+        grid-template-columns:minmax(0,1fr) minmax(210px,32%) minmax(0,1fr);
+        gap:7px;
+    }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-left { gap:4px; }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches > div > span { display:none; }
+}
+@media(max-width:900px) {
+    html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip {
+        position:relative !important;
+        inset:auto !important;
+        height:auto !important;
+        min-height:0 !important;
+        margin:8px 12px 0 !important;
+        padding:8px !important;
+        grid-template-columns:minmax(0,1fr) minmax(180px,1fr);
+        row-gap:8px;
+    }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-left { grid-column:1; grid-row:1; }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-search { grid-column:2; grid-row:1; }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .deck-toolbar-right { grid-column:1 / -1; grid-row:2; justify-content:space-between; }
+    html[data-theme="darkhand"][data-theme] body #page-torrents .dh-switches > div > span { display:inline; }
+}
+
+/* The legacy Semantic UI colors and icon spacing are too strong for
+   Darkhand's compact toolbar. Keep the two transport actions palette-aware. */
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="start"],
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="resume"] {
+    display:inline-flex !important;
+    align-items:center;
+    gap:7px;
+    min-height:32px !important;
+    height:32px !important;
+    padding:0 12px !important;
+    border-radius:9px !important;
+    font-size:11px !important;
+    font-weight:750 !important;
+    line-height:1 !important;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="stop"],
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="pause"] {
+    display:inline-flex !important;
+    align-items:center;
+    gap:7px;
+    min-height:32px !important;
+    height:32px !important;
+    padding:0 12px !important;
+    border-radius:9px !important;
+    font-size:11px !important;
+    font-weight:750 !important;
+    line-height:1 !important;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="stop"] .icon,
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="pause"] .icon { color:inherit !important; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="start"] .icon,
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="resume"] .icon,
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="stop"] .icon,
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-control-strip #torrent-action-header [data-role="pause"] .icon {
+    position:static !important;
+    width:auto !important;
+    height:auto !important;
+    margin:0 !important;
+    opacity:1 !important;
+}
+
+/* Keep bottom details in the page's flex layout. A viewport-fixed panel hid the
+   table and stats instead of sharing the available vertical space with them. */
+html[data-theme="darkhand"][data-theme] body #page-torrents:not(.dh-details-right) .main-content {
+    flex:0 1 auto !important;
+    min-height:64px !important;
+    max-height:none !important;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents torrent-details-panel {
+    flex:0 0 auto;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents torrent-details-panel .torrent-details-panel {
+    position:relative !important;
+    inset:auto !important;
+    width:100% !important;
+    min-height:0 !important;
+    margin:0 0 12px !important;
+    z-index:2 !important;
+}
+@media(min-width:1101px) {
+    html[data-theme="darkhand"][data-theme] body #page-torrents.dh-details-right {
+        // The library and the absolute panel use the same cap inside the main pane.
+        .main-panel { --deck-details-fit-width: min(var(--deck-details-width, 400px), 48%); }
+        torrent-details-panel { position:static; }
+        &:has(.torrent-details-panel) :is(.main-content,.dh-overview) {
+            margin-right:calc(var(--deck-details-fit-width) + 16px) !important;
+        }
+        torrent-details-panel .torrent-details-panel {
+            position:absolute !important;
+            inset:95px 0 54px auto !important;
+            width:var(--deck-details-fit-width) !important;
+            height:auto !important;
+            z-index:3 !important;
+        }
+        .torrent-details-panel-resizer { cursor:ew-resize; top:0; bottom:0; left:-4px; width:8px; height:100%; }
+    }
+}
+
+/* Detail views inherit each theme's palette instead of Semantic UI's
+   legacy light/dark variables. Keep one shared treatment across every theme. */
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-panel {
+    color:var(--text) !important;
+    background:var(--surface) !important;
+    border:1px solid var(--line) !important;
+    box-shadow:var(--deck-shadow,0 16px 42px #0005) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu {
+    color:var(--muted) !important;
+    background:var(--surface-2) !important;
+    border:0 !important;
+    border-bottom:1px solid var(--line) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu .torrent-details-tab-list > .item {
+    color:var(--muted) !important;
+    background:transparent !important;
+    border:0 !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu .torrent-details-tab-list > .item:hover,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu .torrent-details-tab-list > .item:focus-visible {
+    color:var(--text) !important;
+    background:var(--cyan-soft) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu .torrent-details-tab-list > .item.active {
+    color:var(--text) !important;
+    background:var(--surface) !important;
+    box-shadow:inset 0 -2px var(--cyan) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-tabs .right.menu {
+    background:transparent !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-add-tracker.ui.button {
+    color:var(--accent-fg,#fff) !important;
+    background:var(--cyan) !important;
+    border:1px solid color-mix(in srgb,var(--cyan) 65%,var(--line)) !important;
+    box-shadow:none !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-add-tracker.ui.button:hover,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-add-tracker.ui.button:focus-visible {
+    filter:brightness(1.12);
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-panel-body,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-info,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-files,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-peers,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-trackers {
+    color:var(--text) !important;
+    background:var(--bg) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-section {
+    color:var(--text) !important;
+    background:var(--surface) !important;
+    box-shadow:inset -1px -1px var(--line) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-section-header {
+    color:var(--text) !important;
+    background:var(--surface-2) !important;
+    border-bottom:1px solid var(--line) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-section-header h3,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-section-header .icon {
+    color:var(--cyan) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-field {
+    color:var(--text) !important;
+    border-color:color-mix(in srgb,var(--line) 60%,transparent) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-field:hover {
+    background:var(--surface-2) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-field dt,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-empty-state,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-state-content {
+    color:var(--muted) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-field dd,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-field-copy {
+    color:var(--text) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.torrent.table,
+html[data-theme] body #page-torrents torrent-details-panel .ui.torrent.table thead th,
+html[data-theme] body #page-torrents torrent-details-panel .ui.torrent.table tbody td,
+html[data-theme] body #page-torrents torrent-details-panel .ui.table,
+html[data-theme] body #page-torrents torrent-details-panel .ui.table thead th,
+html[data-theme] body #page-torrents torrent-details-panel .ui.table tbody td {
+    color:var(--text) !important;
+    background:var(--surface) !important;
+    border-color:var(--line) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.torrent.table thead th,
+html[data-theme] body #page-torrents torrent-details-panel .ui.table thead th {
+    color:var(--muted) !important;
+    background:var(--surface-2) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.torrent.table tbody tr:hover td,
+html[data-theme] body #page-torrents torrent-details-panel .ui.table tbody tr:hover td {
+    background:var(--surface-2) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel [data-role="torrent-details-close"],
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-folder-toggle.ui.button {
+    color:var(--muted) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel [data-role="torrent-details-close"]:hover,
+html[data-theme] body #page-torrents torrent-details-panel [data-role="torrent-details-close"]:focus-visible,
+html[data-theme] body #page-torrents torrent-details-panel .torrent-details-folder-toggle.ui.button:hover {
+    color:var(--text) !important;
+    background:var(--cyan-soft) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.dropdown,
+html[data-theme] body #page-torrents torrent-details-panel .ui.dropdown .menu,
+html[data-theme] body #page-torrents torrent-details-panel .ui.dropdown .menu > .item {
+    color:var(--text) !important;
+    background:var(--surface-2) !important;
+    border-color:var(--line) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.checkbox label,
+html[data-theme] body #page-torrents torrent-details-panel .ui.checkbox input:focus ~ label {
+    color:var(--text) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.checkbox label::before {
+    background:var(--surface-2) !important;
+    border-color:var(--line-strong) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.checkbox input:checked ~ label::before {
+    background:var(--cyan) !important;
+    border-color:var(--cyan) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.checkbox input:checked ~ label::after {
+    color:var(--accent-fg,#fff) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.progress {
+    background:var(--surface-3) !important;
+    border:1px solid var(--line) !important;
+}
+html[data-theme] body #page-torrents torrent-details-panel .ui.progress .bar {
+    background:var(--cyan) !important;
+}
+
+/* Latest source artwork sits within the native desktop controls and panels. */
+html[data-theme] body #page-torrents.is-sidebar-collapsed :is(.sports-identity,.usa-identity,.matrix-identity) { display:none !important; }
+html[data-theme] body #page-torrents .sports-facts-masthead { flex-wrap:wrap; }
+html[data-theme] body #page-torrents .sports-stat-icon { width:32px !important; height:32px !important; }
+html[data-theme="matrix"] body #page-torrents .deck-stat-icon { position:static !important; flex:0 0 30px; }
+html[data-theme="matrix"] body #page-torrents .deck-progress-track { height:22px !important; }
+html[data-theme="matrix"] body #page-torrents .drawer-progress { padding:12px 16px; }
+html[data-theme="matrix"] body #page-torrents .drawer-progress .deck-progress-track { height:28px !important; }
+html[data-theme="independence"][data-theme] body #page-torrents .deck-control-strip { height:auto !important; min-height:48px !important; padding:8px 12px !important; }
+html[data-theme="independence"][data-theme] body #page-torrents .deck-control-strip .ui.fluid.search { display:block !important; width:100% !important; max-width:none !important; height:auto !important; margin:0 !important; padding:0 !important; }
+html[data-theme="independence"][data-theme] body #page-torrents .deck-overview { padding:62px 16px 12px !important; }
+html[data-theme="independence"] body #page-torrents .status-bar { position:relative; overflow:visible; }
+html[data-theme="independence"] body #page-torrents .usa-footer-eagle { pointer-events:none; }
+
+html[data-theme="independence"] body .title-bar,
+html[data-theme="independence"] body .title-bar-menu-trigger { color:var(--text) !important; }
+html[data-theme="independence"] body #page-torrents .torrent.sidebar .nav > li { color:#efe7d5 !important; background:transparent !important; }
+html[data-theme="independence"] body #page-torrents .torrent.sidebar .nav > li.active,
+html[data-theme="independence"] body #page-torrents .torrent.sidebar .nav > li:hover { background:#223c50 !important; border-color:#b4a07a !important; }
+html[data-theme="independence"] body #page-torrents .torrent.sidebar .torrent.sort.label,
+html[data-theme="independence"] body #page-torrents .torrent.sidebar .torrent-sidebar-footer .terminal-preferences { color:#efe7d5 !important; }
+/* Native geometry for the five additional core theme refinements. */
+html[data-theme]:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"]) body #page-torrents .deck-overview { padding:62px 12px 9px !important; }
+html[data-theme]:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"]) body #page-torrents .deck-control-strip { position:absolute !important; inset:7px 12px auto !important; height:35px !important; min-height:35px !important; padding:0 !important; }
+html[data-theme]:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"]) body #page-torrents .deck-control-strip .ui.fluid.search { width:100% !important; max-width:none !important; margin:0 !important; height:auto !important; }
+html[data-theme] body #page-torrents.is-sidebar-collapsed .core-identity { display:none !important; }
+html[data-theme] body #page-torrents .core-stat-icon { width:30px !important; height:30px !important; }
+html[data-theme="forest"] body #page-torrents .torrent.sidebar .torrent.sort.label,
+html[data-theme="forest"] body #page-torrents .torrent.sidebar .terminal-preferences { color:#e1efd7 !important; }
+
+html[data-theme="forest"] body #page-torrents.is-sidebar-collapsed .forest-identity { display:none !important; }
+html[data-theme="forest"] body #page-torrents .forest-stat-icon { width:30px !important; height:30px !important; }
+html[data-theme="forest"] body #page-torrents .deck-progress-track { position:relative; height:20px; }
+html[data-theme="forest"] body #page-torrents .deck-progress-track > .bar { opacity:0 !important; }
+html[data-theme="forest"] body #page-torrents .forest-progress { position:absolute; inset:0; width:100%; height:100%; }
+
+/* Let the saved column width, rather than the filename, size the Name column. */
+html[data-theme] body #page-torrents #torrentTable th[data-col="decodedName"] {
+    min-width: 40px;
+}
+html[data-theme] body #page-torrents #torrentTable td[data-col="decodedName"] {
+    max-width: 0;
+}
+html[data-theme] body #page-torrents #torrentTable .terminal-name-cell {
+    min-width: 0;
+    overflow: hidden;
+}
+html[data-theme] body #page-torrents #torrentTable .torrent-name-content {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+// Darkhand's rail is fixed across the window rather than scaled with the table.
+html[data-theme="darkhand"][data-theme] body #page-torrents .status-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 24px;
+    margin: 0 !important;
+    zoom: 1;
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents torrent-sidebar { bottom:46px; }
+
+// The CRT reference renders disk, live sync and the server's public IP as text.
+html[data-theme="terminal"] body #page-torrents .status-bar {
+    min-height:35px;
+    padding:7px 10px 0;
+    gap:8px;
+    border:0;
+    border-top:1px solid var(--line-strong);
+    border-radius:0;
+    background:#000;
+    box-shadow:none;
+    color:var(--muted);
+    font:18px/22px "Deck CRT Mono", ui-monospace, monospace;
+    text-transform:uppercase;
+}
+html[data-theme="terminal"] body #page-torrents .status-bar :is(svg,.status-dht,.status-rail-spacer,.download-speed,.upload-speed) { display:none; }
+html[data-theme="terminal"] body #page-torrents .status-bar :is(.status-free-space,.status-ip) { border:0; padding:0; background:none; box-shadow:none; font-weight:400; }
+html[data-theme="terminal"] body #page-torrents .status-free-space .free-space-label { display:none; }
+html[data-theme="terminal"] body #page-torrents .status-free-space::before { content:"[ DISK: "; }
+html[data-theme="terminal"] body #page-torrents .status-free-space::after { content:" FREE /"; }
+html[data-theme="terminal"] body #page-torrents .status-free-space strong { font:inherit; }
+html[data-theme="terminal"] body #page-torrents .status-sync { margin-inline-start:auto; flex-direction:row-reverse; }
+html[data-theme="terminal"] body #page-torrents .status-dot { width:auto; height:auto; border-radius:0; background:none; box-shadow:none; }
+html[data-theme="terminal"] body #page-torrents .status-dot::before { content:"[ ] /"; }
+html[data-theme="terminal"] body #page-torrents .status-dot.live::before { content:"[✓] /"; }
+html[data-theme="terminal"] body #page-torrents .status-ip::before { content:"IP: "; }
+html[data-theme="terminal"] body #page-torrents .status-ip::after { content:" ]"; }
+
+@media(max-width:1100px) {
+    html[data-theme] body #page-torrents .status-bar { gap:10px; }
+    html[data-theme] body #page-torrents .status-bar .status-ip { max-width:160px; overflow:hidden; text-overflow:ellipsis; }
+}
+
+// Reserve the fixed Darkhand rail in the panel's available height. Short lists
+// keep their natural height, while longer lists scroll above the overview.
+html[data-theme="darkhand"][data-theme] body #page-torrents .main-panel {
+    height:calc(100% - 46px);
+    max-height:calc(100% - 46px);
+    min-height:0 !important;
+    overflow-y:auto;
+}
+// On compact windows the statistics cards can be taller than the remaining
+// pane. Let the pane scroll past them while keeping the library usable.
+@media (max-width: 900px), (max-height: 760px) {
+    html[data-theme="darkhand"][data-theme] body #page-torrents .main-panel > .main-content {
+        flex: 0 0 auto !important;
+        max-height: clamp(180px, 48vh, 520px) !important;
+    }
+}
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-stat { flex-direction:row; align-items:center; gap:14px; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-stat > i { place-items:center; line-height:1; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .dh-stat > i svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+html[data-theme="darkhand"][data-theme] body #page-torrents .deck-row-state { background:none; border:0; }
+
+// Use the entire Name cell for wrapped paths; inherited centered table text
+// otherwise leaves ragged empty space on both sides of every wrapped line.
+html[data-theme][data-theme] body #page-torrents #torrentTable td[data-col='decodedName'] {
+    text-align: left !important;
+    padding-inline: 3px !important;
+}
+html[data-theme][data-theme] body #page-torrents #torrentTable .terminal-name-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left !important;
+}
+html[data-theme][data-theme] body #page-torrents #torrentTable .torrent-name-content {
+    flex: 1 1 0%;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+}
+html[data-theme][data-theme] body #page-torrents #torrentTable .terminal-name-cell > :not(.torrent-name-content) {
+    flex-shrink: 0;
+    margin-inline: 0;
+}
+
+// Leave more room for values when the sidebar or content zoom narrows the table.
+html[data-theme][data-theme] body #page-torrents #torrentTable.fit-columns {
+    thead th {
+        padding-inline: 4px 13px !important;
+        line-height: 1.2;
+    }
+    thead th[data-col='decodedName'] {
+        text-align: left !important;
+        padding-left: 8px !important;
+    }
+    tbody td {
+        padding-inline: 4px !important;
+        line-height: 1.3;
+    }
+    &.fit-columns-tight thead th { padding-inline: 2px 9px !important; }
+    &.fit-columns-tight tbody td { padding-inline: 2px !important; }
+    &.compact tbody td {
+        height: 26px !important;
+        padding-block: 2px !important;
+    }
+}
+
+/* The desktop details tabs use Semantic UI items in place of the WebUI buttons. */
+html[data-theme="light"] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu {
+    border-bottom:4px double var(--paper-cloth) !important;
+}
+html[data-theme="ocean"] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu {
+    background:#071e2d !important;
+}
+html[data-theme="ocean"] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu .torrent-details-tab-list > .item.active {
+    background:#123547 !important;
+    color:var(--cyan) !important;
+}
+html[data-theme="sunset"] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu {
+    background:var(--sunset-grain),#e8c18e !important;
+}
+html[data-theme="sunset"] body #page-torrents torrent-details-panel .torrent-details-tabs.ui.menu .torrent-details-tab-list > .item.active {
+    background:#783323 !important;
+    color:#fff3d7 !important;
+    box-shadow:inset 0 -3px #d69b60 !important;
+}
+html[data-theme="sunset"] body #page-torrents .torrent-details-titlebar .torrent-details-heading > .icon {
+    color:inherit;
+}
+@media (max-height:760px) {
+    html[data-theme="sunset"] body #page-torrents torrent-details-panel .torrent-details-titlebar {
+        padding:4px 10px;
+    }
+}

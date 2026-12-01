@@ -7,6 +7,9 @@ torrent-details-panel {
         display: flex;
         flex-direction: column;
         min-height: 0;
+        width: 100%;
+        height: min(var(--deck-details-height, 320px), calc(48dvh / var(--deck-content-scale, .8)));
+        container-type: inline-size;
         background-color: @pageForeground;
         border-top: 1px solid @borderColor;
     }
@@ -21,6 +24,41 @@ torrent-details-panel {
         cursor: ns-resize;
     }
 
+    .torrent-details-titlebar {
+        flex: 0 0 auto;
+        min-width: 0;
+        background: var(--surface-2, @pageForeground);
+    }
+
+    .torrent-details-heading {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: .5rem;
+        min-width: 0;
+        margin: 0;
+        padding: .65rem .85rem .45rem;
+        color: var(--text, @textColor);
+        font-size: 1rem;
+        line-height: 1.35;
+
+        .icon { margin: 0; color: var(--cyan, @primaryColor); }
+        span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+
+    .torrent-details-transfer-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .35rem 1rem;
+        padding: .5rem .85rem;
+        color: var(--text, @textColor);
+        border-bottom: 1px solid var(--line, @borderColor);
+        font-variant-numeric: tabular-nums;
+
+        progress { width: min(100%, 8rem); height: .75rem; accent-color: var(--cyan, @primaryColor); }
+    }
+
     .ui.top.attached.tabular.menu.torrent-details-tabs {
         flex: 0 0 auto;
         margin: 0;
@@ -28,7 +66,16 @@ torrent-details-panel {
         max-height: 2.5rem;
         border-bottom: 1px solid @borderColor;
 
-        > .item {
+        button.item {
+            font: inherit;
+            cursor: pointer;
+
+            &:focus-visible { outline: 2px solid var(--cyan, @primaryColor); outline-offset: -3px; }
+        }
+
+        .torrent-details-tab-list { display: flex; }
+
+        .torrent-details-tab-list > .item {
             padding: .15rem .75rem;
 
             &.active {
@@ -37,7 +84,7 @@ torrent-details-panel {
             }
         }
 
-        > .item > .icon { margin-right: .4rem; }
+        .torrent-details-tab-list > .item > .icon { margin-right: .4rem; }
         > .right.menu > .item > .icon { margin: 0; }
 
         > .right.menu {
@@ -69,6 +116,90 @@ torrent-details-panel {
             display: flex;
             min-width: 0;
             min-height: 0;
+        }
+    }
+
+    // Fixed-layout tables otherwise divide the sidebar into tiny equal columns
+    // before the user has saved any column widths. Keep the table's readable
+    // canvas inside a keyboard-accessible scroll area, in either placement.
+    .torrent-details-table-content {
+        overflow: auto !important;
+        overscroll-behavior: contain;
+
+        > .ui.torrent.table {
+            min-width: 0;
+
+            thead th { width: 120px; position: sticky; top: 0; z-index: 1; }
+            thead th[data-col='url'] { width: 360px; }
+            thead th[data-col='status'] { width: 150px; }
+            thead th[data-col='lastAnnounce'],
+            thead th[data-col='nextAnnounce'] { width: 180px; }
+            thead th[data-col='message'] { width: 280px; }
+            thead th[data-col='ip'],
+            thead th[data-col='client'] { width: 200px; }
+
+            .torrent-details-tracker-actions {
+                position: sticky;
+                right: 0;
+                width: 100px;
+                z-index: 1;
+                box-shadow: -1px 0 @borderColor;
+            }
+            thead .torrent-details-tracker-actions { z-index: 2; }
+        }
+
+        &:focus-visible { outline: 2px solid @primaryColor; outline-offset: -2px; }
+    }
+
+    .torrent-details-files-content > .ui.torrent.table {
+        min-width: 0;
+        thead th { width: auto; }
+        thead th[data-col='name'],
+        thead th[data-col='path'] { width: 360px; }
+    }
+
+    @container (max-width: 600px) {
+        // A pinned actions column would cover part of the URL at this width.
+        .torrent-details-table-content > .ui.torrent.table .torrent-details-tracker-actions {
+            position: static;
+            right: auto;
+            box-shadow: none;
+        }
+        .torrent-details-table-content > .ui.torrent.table thead .torrent-details-tracker-actions {
+            position: sticky;
+        }
+    }
+
+    // A narrow sidebar presents every field vertically instead of squeezing
+    // eleven columns into unreadable slivers or moving actions off-screen.
+    @container (max-width: 850px) {
+        .torrent-details-table-content > .ui.table.fit-columns {
+            thead tr { display: flex; flex-wrap: wrap; }
+            thead th { flex: 1 1 90px; position: static; width: auto !important; }
+            .rz-handle { display: none; }
+            tbody, tbody tr { display: block; width: 100%; }
+            tbody tr { padding: .5rem; border-bottom: 1px solid @borderColor; }
+            tbody td {
+                display: grid;
+                grid-template-columns: minmax(70px, 32%) minmax(0, 1fr);
+                gap: .5rem;
+                width: auto !important;
+                padding: .3rem !important;
+                text-align: left;
+            }
+            tbody td::before { content: attr(data-label); color: @mutedTextColor; font-size: .9em; }
+            .torrent-details-tracker-actions { display: flex; flex-wrap: wrap; }
+            .torrent-details-tracker-actions::before { flex: 0 0 32%; }
+        }
+    }
+
+    // Panel width, rather than window width, determines whether the button's
+    // label fits alongside all four tabs and the close control.
+    @container (max-width: 480px) {
+        .torrent-details-add-tracker-label { display: none; }
+        .ui.top.attached.tabular.menu.torrent-details-tabs {
+            .torrent-details-tab-list > .item { padding-right: .5rem; padding-left: .5rem; }
+            > .right.menu > .torrent-details-add-tracker > .icon { margin: 0; }
         }
     }
 

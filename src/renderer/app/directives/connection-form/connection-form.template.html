@@ -1,77 +1,73 @@
-<form
-    class="ui form"
-    id="loginForm"
-    ng-class="{loading: connecting, large: large, welcome: large}"
-    ng-submit="submitForm()"
-    onsubmit="return false;"
->
-    <div class="fields">
-        <div class="ten wide field">
-            <label ng-if="showLabels">Host</label>
-            <div class="ui left icon input">
-                <i class="world icon"></i>
-                <input type="text" id="connection-host" name="ip" ng-model="server.ip" placeholder="Host" />
-            </div>
-        </div>
-        <div class="six wide field">
-            <label ng-if="showLabels">Protocol</label>
-            <dropdown title="Protocol" id="connection-proto" class="fluid" ng-model="server.proto" ng-disabled="hostLocks.scheme">
-                <dropdown-item value="http" id="connection-proto-http" title="http">http</dropdown-item>
-                <dropdown-item value="https" id="connection-proto-https" title="https">https</dropdown-item>
-            </dropdown>
-        </div>
-    </div>
-
-    <div class="two fields">
-        <div class="field">
-            <label ng-if="showLabels">Username</label>
-            <div class="ui left icon input">
-                <i class="user icon"></i>
-                <input type="text" id="connection-user" name="username" ng-model="server.user" placeholder="Username" />
-            </div>
-        </div>
-        <div class="field">
-            <label ng-if="showLabels">Password</label>
-            <div class="ui left icon input">
-                <i class="lock icon"></i>
-                <input type="password" id="connection-password" name="password" ng-model="server.password" placeholder="Password" />
-            </div>
-        </div>
-    </div>
-
+<form class="ui form connection-form" name="connectionForm"
+      ng-class="{loading: connecting, large: large, welcome: large}"
+      ng-submit="submitForm()" ng-attr-aria-busy="{{!!connecting}}">
     <div class="field">
-        <label ng-if="showLabels">Bittorrent Client</label>
-        <dropdown title="Client Program" id="connection-client" class="fluid" ng-model="server.client" ng-change="setPath()">
-            <dropdown-item value="id" id="connection-client-{{id}}" title="client.name" ng-repeat="(id, client) in btclients">
+        <label ng-attr-id="{{fieldPrefix}}-client-label">BitTorrent client</label>
+        <dropdown title="Choose a client" id="{{fieldPrefix}}-client" class="fluid"
+                  ng-attr-aria-labelledby="{{fieldPrefix}}-client-label" ng-model="server.client" ng-change="setPath()">
+            <dropdown-item value="id" id="{{fieldPrefix}}-client-{{id}}" title="client.name" ng-repeat="(id, client) in btclients">
                 <i class="icon torrent" ng-class="client.icon"></i> {{client.name}}
             </dropdown-item>
         </dropdown>
         <div class="ui pointing red basic label" ng-if="server.client && !btclients[server.client]">
-            Invalid client: {{server.client}}
+            Unknown client “{{server.client}}”. Choose a client from the list.
         </div>
     </div>
-
-    <div class="fields">
-        <div class="six wide field">
-            <label ng-if="showLabels">Port</label>
-            <div class="ui left icon input">
-                <i class="sitemap icon"></i>
-                <input type="number" name="port" id="connection-port" ng-model="server.port" placeholder="Port" ng-disabled="hostLocks.port" />
+    <div class="connection-fields address-fields">
+        <div class="field">
+            <label for="{{fieldPrefix}}-host">Host</label>
+            <div class="ui input">
+                <input type="text" id="{{fieldPrefix}}-host" name="ip" ng-model="server.ip"
+                       placeholder="Hostname or IP address" spellcheck="false" autocapitalize="none" required />
             </div>
         </div>
-        <div class="ten wide field">
-            <label ng-if="showLabels">Path</label>
-            <div class="ui left icon action input">
-                <i class="linkify icon"></i>
-                <input type="text" id="connection-path" name="path" ng-model="server.path" placeholder="Path" ng-change="lockPath()" />
-                <button type="button" class="ui icon button" ng-click="resetPath()">
-                    <i class="refresh icon"></i>
+        <div class="field">
+            <label ng-attr-id="{{fieldPrefix}}-proto-label">Protocol</label>
+            <dropdown title="Protocol" id="{{fieldPrefix}}-proto" class="fluid" ng-model="server.proto"
+                      ng-attr-aria-labelledby="{{fieldPrefix}}-proto-label" ng-disabled="hostLocks.scheme">
+                <dropdown-item value="http" id="{{fieldPrefix}}-proto-http" title="http">http</dropdown-item>
+                <dropdown-item value="https" id="{{fieldPrefix}}-proto-https" title="https">https</dropdown-item>
+            </dropdown>
+        </div>
+    </div>
+    <div class="connection-fields endpoint-fields">
+        <div class="field">
+            <label for="{{fieldPrefix}}-port">Port</label>
+            <div class="ui input">
+                <input type="number" name="port" id="{{fieldPrefix}}-port" ng-model="server.port" placeholder="Port"
+                       min="1" max="65535" required ng-disabled="hostLocks.port" />
+            </div>
+        </div>
+        <div class="field">
+            <label for="{{fieldPrefix}}-path">Path</label>
+            <div class="ui action input">
+                <input type="text" id="{{fieldPrefix}}-path" name="path" ng-model="server.path" placeholder="/"
+                       spellcheck="false" autocapitalize="none" />
+                <button type="button" class="ui icon button" ng-click="resetPath()" ng-disabled="!server.client"
+                        title="Restore the client’s default path" aria-label="Restore the client’s default path">
+                    <i class="refresh icon" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
     </div>
-
-    <button ng-if="showSubmit" id="connection-submit" class="ui fluid large green labeled icon submit button">
-        <i class="checkmark icon"></i> Connect
+    <div class="connection-fields">
+        <div class="field">
+            <label for="{{fieldPrefix}}-user">Username</label>
+            <div class="ui input">
+                <input type="text" id="{{fieldPrefix}}-user" name="username" ng-model="server.user"
+                       autocomplete="username" spellcheck="false" autocapitalize="none" />
+            </div>
+        </div>
+        <div class="field">
+            <label for="{{fieldPrefix}}-password">Password</label>
+            <div class="ui input">
+                <input type="password" id="{{fieldPrefix}}-password" name="password" ng-model="server.password"
+                       autocomplete="current-password" />
+            </div>
+        </div>
+    </div>
+    <button ng-if="showSubmit" type="submit" id="connection-submit" class="ui fluid large positive button"
+            ng-disabled="connecting || connectionForm.$invalid || !server.proto || !btclients[server.client]">
+        Connect <i class="right arrow icon" aria-hidden="true"></i>
     </button>
 </form>

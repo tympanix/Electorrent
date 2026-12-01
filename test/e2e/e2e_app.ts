@@ -9,6 +9,7 @@ import { parseServerAddressInput } from "../../src/shared/server-address"
 import { eventually } from "./eventually"
 import { waitForModalClose, waitForModalOpen } from "./modal"
 import type { ChainablePromiseElement } from "webdriverio"
+import { DECK_THEME_ORDER, DECK_THEME_TITLES } from "../../src/shared/deck-themes"
 
 /**
  * Options to use during the login screen of the app to connect to your torrent client
@@ -63,7 +64,10 @@ export class App {
 
     const clientForm = $("#connection-client")
     await clientForm.waitForDisplayed()
-    await clientForm.waitForClickable()
+    await clientForm.waitForClickable().catch(async error => {
+      for (const modal of await $$(".ui.modal.active")) console.error("Blocking modal:", await modal.getText())
+      throw error
+    })
     await clientForm.click();
 
     const clientFormSelect = $(`#connection-client-${options.clientId}`)
@@ -74,7 +78,11 @@ export class App {
     const portForm = $("#connection-port")
     await portForm.waitForDisplayed()
     if (!parsedHost.hasExplicitPort) {
-      await portForm.setValue(options.port);
+      await portForm.click()
+      await browser.keys([process.platform === "darwin" ? "Meta" : "Control", "a"])
+      await browser.keys("Backspace")
+      await portForm.addValue(String(options.port))
+      await eventually(() => portForm.getValue()).equals(String(options.port))
     }
 
     const submit = $("#connection-submit")
@@ -85,7 +93,16 @@ export class App {
 
   async torrentsPageIsVisible(opts?: { timeout: number }) {
     const pageTorrents = $("#page-torrents")
-    await pageTorrents.waitForDisplayed({ timeout: opts?.timeout ?? this.timeout })
+    try {
+      await pageTorrents.waitForDisplayed({ timeout: opts?.timeout ?? this.timeout })
+    } catch (error) {
+      const profile = await browser.electron.execute(electron => electron.app.getPath("userData"))
+      const log = path.join(profile, "logfile.log")
+      if (fs.existsSync(log)) {
+        console.error(fs.readFileSync(log, "utf8").split("\n").filter(line => line.includes("Bittorrent connection failed")).slice(-3).join("\n"))
+      }
+      throw error
+    }
   }
 
   async getTitleBarServerName(): Promise<string> {
@@ -193,8 +210,12 @@ export class App {
   async getNotificationError(opts?: { timeout: number }) {
       const msg = $("#notifications .negative")
       try {
-        // Notifications fade in, and getText() returns '' until the element is visible
-        await msg.$(".header").waitForDisplayed({ timeout: opts?.timeout ?? 1000 })
+        await msg.waitForExist({ timeout: opts?.timeout ?? 1000 })
+        await msg.waitForDisplayed({ timeout: opts?.timeout ?? 1000 })
+        await browser.waitUntil(async () => (await msg.$(".header").getText()).trim().length > 0, {
+          timeout: opts?.timeout ?? 1000,
+          timeoutMsg: "The error notification title was not rendered",
+        })
         return {
           title: await msg.$(".header").getText(),
           message: await msg.$("p").getText()
@@ -305,7 +326,7 @@ export class App {
     }
 
     for (const fileIndex of options?.disabledFileIndexes || []) {
-      const filesTab = modal.$("a=Files")
+      const filesTab = modal.$("button=Files")
       await filesTab.waitForDisplayed()
       await filesTab.click()
       const fileCheckbox = modal.$(`#upload-file-cb-file-${fileIndex}`)
@@ -474,17 +495,50 @@ export class App {
     }
   }
 
-  async openSettings() {
-    const settingsPage = $("#page-settings")
-    if (await settingsPage.isDisplayed()) {
-      return
-    }
+  private async waitForSettingsTransition() {
+    const overlay = $(".app-content > .overlay:has(settings-page)")
+    await eventually(() => overlay.getAttribute("class")).satisfies(
+      "finish the settings overlay animation",
+      (className) => !(className || "").split(/\s+/).some((name) =>
+        name === "ng-animate" || name.startsWith("ng-hide-")),
+      { timeout: this.timeout },
+    )
+  }
 
-    const settingsButton = $('button[data-role="show-settings"]')
-    await settingsButton.waitForDisplayed()
-    await settingsButton.waitForClickable()
-    await settingsButton.click()
-    await this.settingsPageIsVisible()
+  private async clickSettingsControl(...selectors: string[]) {
+    // CSS zoom and overlay animations can put a different element under the
+    // pointer. Check the rendered target before sending a real mouse click.
+    const puppeteer = await browser.getPuppeteer()
+    const page = (await puppeteer.pages()).find(page => page.url().endsWith("/index.html"))
+    if (!page) throw new Error("Electron renderer page not found")
+    const point = await page.waitForFunction((selectors: string[]) => {
+      for (const selector of selectors) {
+        const button = document.querySelector(selector)
+        if (!button || button.matches(":disabled") || button.closest("[inert]")) continue
+        const box = button.getBoundingClientRect()
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        if (box.width && box.height && button.contains(document.elementFromPoint(x, y))) return { x, y }
+      }
+      return null
+    }, { timeout: this.timeout }, selectors)
+    try {
+      const { x, y } = await point.jsonValue()
+      await page.mouse.click(x, y)
+    } finally {
+      await point.dispose()
+    }
+  }
+
+  async openSettings() {
+    await this.waitForSettingsTransition()
+    const settings = $("#page-settings")
+    await browser.waitUntil(async () => {
+      if (await settings.isDisplayed()) return true
+      await this.clickSettingsControl(".terminal-preferences", 'button[data-role="show-settings"]')
+      return await settings.isDisplayed()
+    }, { timeout: 12_000, interval: 300, timeoutMsg: "Preferences did not open from either visible control" })
+    await this.waitForSettingsTransition()
   }
 
   async settingsGotoTab(tab: string) {
@@ -492,25 +546,30 @@ export class App {
     await settingsTab.waitForDisplayed()
     const className = (await settingsTab.getAttribute("class")) || ""
     if (!className.includes("active")) {
-      await settingsTab.waitForClickable()
-      await settingsTab.click()
+      await this.clickSettingsControl(`#page-settings [data-role="settings-tab-${tab}"]`)
+      await $(`#page-settings-${tab}`).waitForDisplayed()
     }
   }
 
+  async settingsChooseTheme(name: string) {
+    const selector = `#page-settings button[aria-label="Choose ${name} theme"]`
+    const choice = $(selector)
+    await choice.scrollIntoView({ block: "center", inline: "nearest" })
+    await this.clickSettingsControl(selector)
+    await expect(choice).toHaveElementClass("is-selected")
+  }
+
   async settingsSave() {
-    const saveBtn = $("#page-settings .actions.footer a.positive")
-    await saveBtn.waitForDisplayed()
-    await saveBtn.waitForClickable()
-    await saveBtn.click()
+    await this.clickSettingsControl("#page-settings .actions.footer .positive")
     await this.settingsPageIsHidden()
+    await this.waitForSettingsTransition()
+    await $(".app-content > .overlay .ui.inverted.solid.dimmer").waitForDisplayed({ reverse: true })
   }
 
   async settingsCancel() {
-    const cancelBtn = $("#page-settings .actions.footer a.deny")
-    await cancelBtn.waitForDisplayed()
-    await cancelBtn.waitForClickable()
-    await cancelBtn.click()
+    await this.clickSettingsControl("#page-settings .actions.footer a.deny")
     await this.settingsPageIsHidden()
+    await this.waitForSettingsTransition()
   }
 
   async getSettingsServerCount(): Promise<number> {
@@ -656,8 +715,8 @@ export class App {
     return values.filter(Boolean)
   }
 
-  getThemeOptions(): readonly ["System", "Light", "Dark"] {
-    return ["System", "Light", "Dark"] as const
+  getThemeOptions(): string[] {
+    return ["System", ...DECK_THEME_ORDER.map(theme => DECK_THEME_TITLES[theme])]
   }
 
   async selectGeneralDropdownValue(settingName: string, optionText: string) {
@@ -672,7 +731,7 @@ export class App {
   }
 
   async getAppliedThemeHref() {
-    const themeLink = $("head link[ng-href]")
+    const themeLink = $('head link[data-deck-base-theme][media="all"]')
     await themeLink.waitForExist()
     return await themeLink.getAttribute("href")
   }

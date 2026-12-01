@@ -1,1 +1,42 @@
-// This directive currently relies on shared component styles.
+welcome-page #page-welcome {
+    display: flex;
+    overflow: auto;
+    padding: clamp(12px, 4vmin, 40px);
+    background: radial-gradient(ellipse at top, var(--cyan-soft) 0%, transparent 65%), var(--bg);
+
+    .welcome-card {
+        width: min(100%, 540px);
+        margin: auto;
+        padding: clamp(20px, 4vmin, 36px);
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--deck-radius);
+        box-shadow: var(--deck-shadow);
+    }
+
+    .welcome-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .welcome-heading > i {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        margin: 0;
+        color: var(--cyan);
+        background: var(--cyan-soft);
+        border-radius: var(--deck-control-radius);
+        font-size: 19px;
+    }
+
+    h1 { margin: 0 0 5px; color: var(--text); font-size: 1.65rem; line-height: 1.18; }
+    .welcome-heading p { margin: 0; color: var(--muted); line-height: 1.45; }
+}

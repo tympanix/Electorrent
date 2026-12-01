@@ -29,7 +29,8 @@ export interface ContextMenuPlacement {
 }
 
 export type ColorTheme = "light" | "dark"
-export type ThemePreference = ColorTheme | "system"
+export type DeckThemeId = "matrix" | "dark" | "darkhand" | "light" | "ocean" | "forest" | "sunset" | "christmas" | "halloween" | "valentine" | "st-patricks" | "independence" | "new-year" | "terminal" | "yankees" | "giants" | "knicks" | "dodgers" | "red-sox" | "blue-jays" | "cubs" | "lakers" | "warriors" | "bulls" | "cavaliers" | "heat" | "cowboys" | "eagles" | "patriots" | "chiefs" | "steelers" | "rangers" | "blackhawks" | "penguins" | "bruins" | "maple-leafs" | "canadiens" | "mets"
+export type ThemePreference = ColorTheme | "system" | DeckThemeId
 export type SystemStartupOption = "disabled" | "open" | "background"
 export type SpeedUnit = "bytes" | "bits"
 
@@ -82,6 +83,7 @@ export interface TorrentMetadataFile {
     name: string
     path: string
     length: number
+    padding?: boolean
 }
 
 export interface TorrentMetadata {
@@ -229,6 +231,13 @@ export interface BittorrentSetTorrentFilePriorityRequest {
     priorityId: string
 }
 
+export interface BittorrentRenameTorrentEntryRequest {
+    id: string
+    path: string
+    name: string
+    index?: number
+}
+
 export interface LaunchPayload {
     magnets: PendingTorrentUploadLink[]
     torrentFiles: PendingTorrentUploadFile[]
@@ -290,6 +299,7 @@ export interface TorrentClientFeatures {
     readonly labels?: boolean
     readonly fileSelection?: boolean
     readonly filePriorities?: readonly BittorrentFilePriority[]
+    readonly renameTorrentEntries?: boolean
     readonly uploadFileSelection?: boolean
     readonly setLocation?: boolean
     readonly torrentDetails?: boolean
@@ -335,6 +345,7 @@ export interface ResolvedTorrentClientFeatures {
     readonly labels: boolean
     readonly fileSelection: boolean
     readonly filePriorities: readonly BittorrentFilePriority[]
+    readonly renameTorrentEntries: boolean
     readonly uploadFileSelection: boolean
     readonly setLocation: boolean
     readonly torrentDetails: boolean
@@ -364,6 +375,7 @@ export interface AppSettings<TServer = StoredServerConfig> {
         resizeMode: string
         notifications: boolean
         displaySize: string
+        contentScale?: number
         displayCompact: boolean
         cleanNames: boolean
         fixedHeader: boolean
@@ -376,7 +388,7 @@ export interface AppSettings<TServer = StoredServerConfig> {
 }
 
 export interface UpdateEvent {
-    type: "checking" | "available" | "downloaded" | "up-to-date" | "error"
+    type: "checking" | "available" | "downloading" | "downloaded" | "up-to-date" | "error"
     message?: string
     data?: {
         manual?: boolean
@@ -422,6 +434,7 @@ export interface CertificateInstallResult {
 }
 
 export type MenuAction =
+    | { type: "content-scale"; change: "increase" | "decrease" | "reset" }
     | { type: "show-settings" }
     | { type: "show-servers" }
     | { type: "search-torrent" }
@@ -432,6 +445,7 @@ export type MenuAction =
     | { type: "paste-torrent-url"; askUploadOptions?: boolean }
     | { type: "open-external"; url: string }
     | { type: "check-for-updates"; verbose?: boolean }
+    | { type: "claim-torrent-files" }
     | { type: "connect-server"; serverId: string }
     | { type: "set-current-default-server" }
     | { type: "add-server" }
@@ -456,6 +470,7 @@ export interface ElectorrentBridge {
         initialTheme: ColorTheme
         isTestEnvironment: boolean
         getMeta(): Promise<AppMeta>
+        claimTorrentFiles(): Promise<void>
         getDefaultProtocolStatus(protocol: string): Promise<boolean>
         setDefaultProtocolStatus(protocol: string, enabled: boolean): Promise<void>
         quit(): Promise<void>
@@ -500,9 +515,11 @@ export interface ElectorrentBridge {
         removeTorrentTracker(request: BittorrentRemoveTorrentTrackerRequest): Promise<void>
         setTorrentFileSelection(request: BittorrentSetTorrentFileSelectionRequest): Promise<void>
         setTorrentFilePriority(request: BittorrentSetTorrentFilePriorityRequest): Promise<void>
+        renameTorrentEntry(request: BittorrentRenameTorrentEntryRequest): Promise<void>
     }
     updates: {
         check(verbose?: boolean): Promise<void>
+        download(): Promise<void>
         installDownloaded(): Promise<void>
         installAuto(): Promise<void>
         onStatus(callback: (event: UpdateEvent) => void): Unsubscribe

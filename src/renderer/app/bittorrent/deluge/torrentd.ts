@@ -13,6 +13,7 @@ export class DelugeTorrent extends Torrent {
     public storageMode: string
     public totalRemaining: number
     public trackerHost: string
+    public seedingTime: number
 
     constructor(hash: string, data: Record<string, any>) {
         const dateCompleted = DelugeTorrent.normalizeDateCompleted(hash, data)
@@ -56,6 +57,7 @@ export class DelugeTorrent extends Torrent {
         this.storageMode = data.storage_mode
         this.totalRemaining = data.total_remaining
         this.trackerHost = data.tracker_host
+        this.seedingTime = data.seeding_time
     }
 
     private static normalizeDateCompleted(hash: string, data: Record<string, any>) {
@@ -76,16 +78,25 @@ export class DelugeTorrent extends Torrent {
         return dateCompleted
     }
 
+    override update(other: DelugeTorrent) {
+        // A changed Deluge entry is complete and may clear optional values.
+        Object.assign(this, other, { selected: this.selected, isStarred: this.isStarred })
+    }
+
     isStatusError(): boolean {
         return this.state === "Error"
     };
+
+    isStatusChecking(): boolean {
+        return /^checking(?:[\s_-]*resume[\s_-]*data)?$/i.test(this.state || "");
+    }
 
     isStatusStopped(): boolean {
         return this.state === "Paused"
     };
 
     isStatusQueued(): boolean {
-        return this.state === "Queued"
+        return this.state === "Queued" || this.state === "Allocating"
     };
 
     isStatusCompleted(): boolean {
@@ -101,8 +112,23 @@ export class DelugeTorrent extends Torrent {
     };
 
     isStatusPaused() {
-        return false
+        return this.state === "Paused"
     };
+
+    manualStatusText(): string {
+        if (this.isStatusChecking()) return "Checking";
+        const knownStates: Record<string, string> = {
+            allocating: "Allocating",
+            downloading: "Downloading",
+            error: "Error",
+            moving: "Moving",
+            paused: "Paused",
+            queued: "Queued",
+            seeding: "Seeding",
+        };
+        const state = String(this.state || "").trim();
+        return knownStates[state.toLowerCase()] || (state ? state.replace(/([a-z])([A-Z])/g, "$1 $2") : super.manualStatusText());
+    }
 
     seedsPeersRatioText() {
         if (!Number.isFinite(this.seedsPeersRatio)) {
