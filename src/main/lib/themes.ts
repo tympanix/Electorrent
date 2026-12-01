@@ -1,3 +1,4 @@
+import { DECK_THEME_ORDER, DECK_THEME_TITLES, getThemeBase } from '@shared/deck-themes'
 import fs from 'fs'
 import path from 'path'
 import { nativeTheme } from 'electron'
@@ -19,32 +20,21 @@ function resolveThemesDir() {
 }
 
 const DIR = resolveThemesDir()
-const THEME_NAMES = ['light', 'dark']
-
-function capitalize(value: string) {
-    return value.charAt(0).toUpperCase() + value.slice(1)
-}
 
 export function getSystemTheme(): ColorTheme {
     return nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 }
 
 export function resolveTheme(theme?: ThemePreference): ColorTheme {
-    return theme === 'system' || !theme ? getSystemTheme() : theme
+    return theme === 'system' || !theme ? getSystemTheme() : getThemeBase(theme)
 }
 
 export default function themes(): ThemeInfo[] {
-    const installedThemes = THEME_NAMES
-        .filter(function(theme: string) {
-            return fs.existsSync(path.join(DIR, `${theme}.css`))
-        })
-        .map(function(theme: string) {
-            return {
-                css: path.join(DIR, `${theme}.css`),
-                basename: theme as ColorTheme,
-                theme: capitalize(theme),
-            }
-        })
+    const installedThemes = DECK_THEME_ORDER.map(theme => ({
+        css: path.join(DIR, `${getThemeBase(theme)}.css`),
+        basename: theme,
+        theme: DECK_THEME_TITLES[theme],
+    })).filter(theme => fs.existsSync(theme.css))
 
     return [
         {
