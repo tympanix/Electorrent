@@ -6,15 +6,16 @@ import { $, browser } from "@wdio/globals"
 import { waitForModalClose, waitForModalOpen } from "../../e2e/modal"
 import { configureSpec } from "../../framework/fixture"
 import { buildUpdateUrl } from "../../../src/main/lib/update-url"
+import { IPC_CHANNELS } from "../../../src/shared/ipc"
 
 const assert: Chai.AssertStatic = chai.assert
 const updatePort = 43871
-const updateFilename = "electorrent-test-update.dmg"
+const updateFilename = "electorrent-test-update.zip"
 const updateContents = Buffer.from("Electorrent test update")
 let updatePath: string | undefined
 
 describe("software updates", function () {
-  configureSpec()
+  configureSpec({ login: false })
 
   const server = http.createServer((request, response) => {
     if (request.url === "/update") {
@@ -61,7 +62,7 @@ describe("software updates", function () {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
   })
 
-  it("downloads a newer version and shows the update modal", async function () {
+  it("shows installed and latest versions, then downloads only after confirmation", async function () {
     const helpMenu = $("//button[contains(@class, 'title-bar-menu-trigger') and normalize-space(.)='Help']")
     await helpMenu.waitForClickable()
     await helpMenu.click()
@@ -73,11 +74,35 @@ describe("software updates", function () {
     const modal = $("#updateModal")
     await waitForModalOpen(modal, 20_000)
 
-    assert.equal(await modal.$(".header").getText(), "Update Available")
+    assert.equal(await modal.$(".header").getText(), "Software Updates")
     assert.include(await modal.$(".content").getText(), "99.0.0")
+    assert.include(await modal.$(".content").getText(), "Installed version:")
+    assert.equal(await modal.$("button.approve").getText(), "Download Update")
     assert.isDefined(updatePath)
+    assert.isFalse(fs.existsSync(updatePath!), "checking must not start a download")
+    await modal.$("button.approve").click()
+    await browser.waitUntil(async () => (await modal.$("button.approve").getText()).includes("Open Downloaded Update"))
     assert.deepEqual(fs.readFileSync(updatePath!), updateContents)
 
+    await modal.$("button.deny").click()
+    await waitForModalClose(modal)
+  })
+
+  it("offers an in-app restart for a downloaded native update", async function () {
+    // Exercise the renderer's real status subscription without installing a
+    // fake update or terminating the test app.
+    await browser.electron.execute((electron, channel) => {
+      const window = electron.BrowserWindow.getAllWindows().find(window => window.webContents.getURL().startsWith("file:"))
+      if (!window) throw new Error("Electron app window not found")
+      window.webContents.send(channel, {
+        type: "downloaded",
+        data: { manual: false, downloaded: true, installedVersion: "2.19.9", latestVersion: "99.0.0" },
+      })
+    }, IPC_CHANNELS.updates.status)
+    const modal = $("#updateModal")
+    await waitForModalOpen(modal)
+    assert.equal(await modal.$("button.approve").getText(), "Restart And Update")
+    assert.include(await modal.$(".content").getText(), "restart and install it automatically")
     await modal.$("button.deny").click()
     await waitForModalClose(modal)
   })

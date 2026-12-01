@@ -1,6 +1,7 @@
 export const IPC_CHANNELS = {
     app: {
         getMeta: 'app:get-meta',
+        claimTorrentFiles: 'app:claim-torrent-files',
         getDefaultProtocolStatus: 'app:get-default-protocol-status',
         setDefaultProtocolStatus: 'app:set-default-protocol-status',
         quit: 'app:quit',
@@ -44,9 +45,11 @@ export const IPC_CHANNELS = {
         removeTorrentTracker: 'bittorrent:remove-torrent-tracker',
         setTorrentFileSelection: 'bittorrent:set-torrent-file-selection',
         setTorrentFilePriority: 'bittorrent:set-torrent-file-priority',
+        renameTorrentEntry: 'bittorrent:rename-torrent-entry',
     },
     updates: {
         check: 'updates:check',
+        download: 'updates:download',
         installDownloaded: 'updates:install-downloaded',
         installAuto: 'updates:install-auto',
         status: 'updates:status',

@@ -3,6 +3,7 @@ import {
     BrowserWindow,
     Menu,
     nativeImage,
+    screen,
     session,
     shell,
     Tray,
@@ -16,6 +17,7 @@ import path from 'path'
 import yargs from 'yargs'
 
 import startup, { configureSystemStartup, shouldStartInBackground } from '@main/lib/startup'
+import { isExternalLink } from '@main/lib/renderer-trust'
 import type { PendingTorrentUploadLink } from '@shared/ipc-contract'
 
 declare const __non_webpack_require__: NodeRequire | undefined
@@ -28,11 +30,30 @@ function isTorrentFilePath(arg: string) {
     return !isMagnetLink(arg) && arg.toLowerCase().endsWith('.torrent')
 }
 
+const pendingOpenFilePaths: string[] = []
+let handleOpenTorrentFile: ((filePath: string) => void) | null = null
+
+// macOS may deliver this event while bootstrap is still importing the app modules.
+// Register immediately and hold the path until the launch queue is available.
+app.on('open-file', (event: ElectronEvent, filePath: string) => {
+    event.preventDefault()
+    if (handleOpenTorrentFile) {
+        handleOpenTorrentFile(filePath)
+    } else {
+        pendingOpenFilePaths.push(filePath)
+    }
+})
+
 if (!startup) {
     void bootstrap()
 }
 
 async function bootstrap() {
+    // Keep automated sessions separate from the user's settings and app lock.
+    const testUserData = app.commandLine.getSwitchValue('test-user-data-dir')
+    if (app.commandLine.hasSwitch('test') && testUserData) {
+        app.setPath('userData', testUserData)
+    }
     const parser = yargs(process.argv.slice(1))
     parser.version(app.getVersion())
     parser.help('h').alias('h', 'help')
@@ -135,7 +156,11 @@ async function bootstrap() {
             return
         }
 
-        windowState.saveWindowState(torrentWindow, settings)
+        try {
+            windowState.saveWindowState(torrentWindow, settings)
+        } catch (error) {
+            logger.error('Failed to save window position', error)
+        }
     }
 
     function hideTorrentWindow() {
@@ -188,11 +213,19 @@ async function bootstrap() {
         const themePreference = settings.get('ui')?.theme
         const initialTheme = themes.resolveTheme(themePreference)
         const titleBarOptions = titleBar.getTitleBarWindowOptions(themePreference)
+        const storedWindowState = windowState.getStoredWindowState(settings)
+        const restorePosition = windowState.supportsWindowPosition(
+            process.platform, app.commandLine.getSwitchValue('ozone-platform'), process.env,
+        )
         const windowSettings: BrowserWindowConstructorOptions = {
             ...titleBarOptions,
+            ...windowState.getWindowBoundsOptions(
+                storedWindowState,
+                screen.getPrimaryDisplay().workArea,
+                screen.getAllDisplays().map(display => display.workArea),
+                restorePosition,
+            ),
             show: false,
-            width: 1200,
-            height: 800,
             icon: nativeImage.createFromPath(getApplicationIcon()),
             webPreferences: {
                 nodeIntegration: false,
@@ -203,9 +236,6 @@ async function bootstrap() {
             },
         }
 
-        const storedWindowState = windowState.getStoredWindowState(settings)
-        Object.assign(windowSettings, windowState.getWindowBoundsOptions(storedWindowState))
-
         torrentWindow = new BrowserWindow(windowSettings)
         if (windowState.shouldRestoreFullscreen(storedWindowState)) {
             torrentWindow.setFullScreen(true)
@@ -214,6 +244,7 @@ async function bootstrap() {
         }
         rendererLoaded = false
         electorrent.setWindow(torrentWindow)
+        updater.setWindow(torrentWindow)
         menu.setWindow(torrentWindow)
 
         torrentWindow.once('ready-to-show', () => {
@@ -222,8 +253,6 @@ async function bootstrap() {
             }
         })
 
-        torrentWindow.loadURL(`file://${__dirname}/index.html`)
-
         const windowWebContents: WebContents = torrentWindow.webContents
         windowWebContents.on('did-start-loading', () => {
             rendererLoaded = false
@@ -231,14 +260,6 @@ async function bootstrap() {
         windowWebContents.on('did-finish-load', () => {
             rendererLoaded = true
         })
-        const isExternalUrl = (url: string) => {
-            try {
-                const parsedUrl = new URL(url)
-                return ['http:', 'https:', 'mailto:'].includes(parsedUrl.protocol)
-            } catch {
-                return false
-            }
-        }
         const openInDefaultBrowser = (url: string) => {
             void shell.openExternal(url).catch((error) => {
                 logger.error('Failed to open external URL', { url, error })
@@ -246,7 +267,7 @@ async function bootstrap() {
         }
 
         windowWebContents.setWindowOpenHandler(({ url }) => {
-            if (isExternalUrl(url)) {
+            if (isExternalLink(url)) {
                 openInDefaultBrowser(url)
             }
 
@@ -254,12 +275,11 @@ async function bootstrap() {
         })
 
         windowWebContents.on('will-navigate', (event, url) => {
-            if (!isExternalUrl(url)) {
-                return
-            }
-
             event.preventDefault()
-            openInDefaultBrowser(url)
+            if (isExternalLink(url)) openInDefaultBrowser(url)
+        })
+        void torrentWindow.loadFile(path.join(__dirname, 'index.html')).catch(error => {
+            logger.error('Failed to load Electorrent', error)
         })
 
         torrentWindow.on('close', (event) => {
@@ -391,7 +411,7 @@ async function bootstrap() {
         return {
             magnets: pendingLaunchPayload.magnets.splice(0),
             torrentFiles: [
-                ...(await torrents.readFiles(pendingLaunchPayload.torrentFilePaths.splice(0), false)),
+                ...(await torrents.readFiles(pendingLaunchPayload.torrentFilePaths.splice(0), true)),
                 ...torrentFileWatcher.consumePendingPromptedTorrentFiles(),
             ],
         }
@@ -412,6 +432,13 @@ async function bootstrap() {
     function queueAndFlushPendingLaunchArgs(args: string[]) {
         queuePendingLaunchArgs(args)
         void flushPendingLaunchPayload()
+    }
+
+    handleOpenTorrentFile = (filePath: string) => {
+        queueAndFlushPendingLaunchArgs([filePath])
+        if (app.isReady()) {
+            showOrCreateTorrentWindow()
+        }
     }
 
     ipcHandlers.registerHandlers({
@@ -458,16 +485,9 @@ async function bootstrap() {
         showOrCreateTorrentWindow()
     })
 
-    app.on('open-file', function(_event: ElectronEvent, filePath: string) {
-        queueAndFlushPendingLaunchArgs([filePath])
-        if (!app.isReady()) {
-            return
-        }
-        showOrCreateTorrentWindow()
-    })
-
-    app.on('ready', function() {
+    void app.whenReady().then(function() {
         queuePendingLaunchArgs(process.argv)
+        queuePendingLaunchArgs(pendingOpenFilePaths.splice(0))
         configureSystemStartup(settings.getAllSettings().systemStartup)
         startedInBackground = shouldStartInBackground(settings.getAllSettings().systemStartup)
         if (startedInBackground && is.macOS()) {
