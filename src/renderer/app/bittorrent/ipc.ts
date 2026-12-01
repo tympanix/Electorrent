@@ -2,6 +2,7 @@ import type {
     BittorrentTorrentDetailsData,
     ElectorrentBridge,
     BittorrentFileSelection,
+    BittorrentRenameTorrentEntryRequest,
     BittorrentTorrentPeer,
     BittorrentServerConfig,
     TorrentClientConnection,
@@ -98,4 +99,8 @@ export function setTorrentFileSelection(id: string, files: BittorrentFileSelecti
 
 export function setTorrentFilePriority(id: string, fileIndexes: number[], priorityId: string) {
     return bridge().setTorrentFilePriority({ id, fileIndexes, priorityId })
+}
+
+export function renameTorrentEntry(request: BittorrentRenameTorrentEntryRequest) {
+    return bridge().renameTorrentEntry(request)
 }

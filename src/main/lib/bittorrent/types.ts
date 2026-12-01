@@ -1,5 +1,6 @@
 import type {
     BittorrentFileSelection,
+    BittorrentRenameTorrentEntryRequest,
     BittorrentServerConfig,
     TorrentClientConnection,
     BittorrentTorrentDetailsData,
@@ -14,6 +15,7 @@ export type CallbackFunc<T = unknown> = (err: unknown, val: T) => void
 
 export interface BittorrentRuntime {
     readonly actions: TorrentActionItem[]
+    readonly additionalActions?: readonly string[]
     connect(server: BittorrentServerConfig): Promise<TorrentClientConnection>
     getSnapshot(fullUpdate?: boolean): Promise<any>
     addTorrentUrl(uri: string, options?: TorrentUploadOptions): Promise<void>
@@ -28,5 +30,6 @@ export interface BittorrentRuntime {
     removeTorrentTracker?(id: string, url: string): Promise<void>
     setTorrentFileSelection?(id: string, files: BittorrentFileSelection[]): Promise<void>
     setTorrentFilePriority?(id: string, fileIndexes: number[], priorityId: string): Promise<void>
+    renameTorrentEntry?(request: BittorrentRenameTorrentEntryRequest): Promise<void>
     disconnect?(): Promise<void>
 }

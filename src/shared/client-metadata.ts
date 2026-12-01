@@ -46,6 +46,7 @@ export const CLIENT_METADATA = {
         name: 'Deluge',
         icon: 'deluge',
         showAdvancedUploadMenu: true,
+        defaultPort: 8112,
     },
 } as const satisfies Record<string, ClientMetadata>
 

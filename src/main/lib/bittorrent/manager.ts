@@ -5,6 +5,7 @@ import { lookup as lookupCountry } from "geoip-country"
 import type {
     BittorrentAddTorrentUrlRequest,
     BittorrentInvokeActionRequest,
+    BittorrentRenameTorrentEntryRequest,
     BittorrentServerConfig,
     BittorrentSetTorrentFileSelectionRequest,
     BittorrentSetTorrentFilePriorityRequest,
@@ -17,9 +18,10 @@ import type {
 } from "@shared/ipc-contract"
 import logger from "../logger"
 import * as settings from "../settings"
+import { readFileVersion, sameFileVersion } from "../torrent-source-file"
 import { createRuntime } from "./registry"
 import type { BittorrentRuntime } from "./types"
-import { withTorrentActionAccelerators } from "@shared/torrent-actions"
+import { withTorrentActionAccelerators, type TorrentActionItem } from "@shared/torrent-actions"
 
 export interface BittorrentSessionState {
     activeServerId: string | null
@@ -35,6 +37,16 @@ const EMPTY_SESSION_STATE: BittorrentSessionState = {
     isConnected: false,
     selectedTorrentCount: 0,
     actions: [],
+}
+
+// These commands have dedicated controls instead of entries in the context menu.
+const CONTROL_ACTIONS = new Set([
+    "pauseAll", "resumeAll", "label", "setLabel", "setCategory", "setLocation",
+    "setSpeedLimits", "setRatioLimit", "setAlternativeSpeedLimitsMode",
+])
+
+function hasMenuAction(items: TorrentActionItem[], action: string): boolean {
+    return items.some(item => item.action === action || (item.menu && hasMenuAction(item.menu, action)))
 }
 
 class BittorrentManager {
@@ -64,7 +76,7 @@ class BittorrentManager {
     }
 
     private canAutoRemoveUploadedTorrent(request: BittorrentUploadTorrentRequest) {
-        if (!request.sourcePath) {
+        if (typeof request.sourcePath !== "string" || !request.sourcePath) {
             return false
         }
 
@@ -79,6 +91,8 @@ class BittorrentManager {
 
     async connect(sender: WebContents, server: BittorrentServerConfig): Promise<TorrentClientConnection | null> {
         const senderId = sender.id
+        const existing = this.sessions.get(senderId)
+        this.sessions.delete(senderId)
         this.setSessionState(senderId, {
             activeServerId: server.id || null,
             activeClientId: server.client || null,
@@ -86,27 +100,29 @@ class BittorrentManager {
             selectedTorrentCount: 0,
             actions: [],
         })
-        const pendingConnect = (async () => {
-            const existing = this.sessions.get(senderId)
-            if (existing) {
-                if (typeof existing.disconnect === "function") {
-                    await existing.disconnect()
-                }
-                this.sessions.delete(senderId)
+        const assertCurrentConnection = () => {
+            if (this.pendingConnections.get(senderId) !== pendingConnect) {
+                throw new Error("Stale bittorrent connection")
             }
-
+        }
+        const pendingConnect = Promise.resolve().then(async () => {
+            await this.disposeRuntime(existing)
+            assertCurrentConnection()
             const runtime = createRuntime(server.client)
             if (!runtime) {
                 this.setSessionState(senderId, EMPTY_SESSION_STATE)
                 return null
             }
 
-            const connection = await runtime.connect(server)
-            if (this.pendingConnections.get(senderId) !== pendingConnect) {
-                if (typeof runtime.disconnect === "function") {
-                    await runtime.disconnect()
-                }
-                throw new Error("Stale bittorrent connection")
+            let connection: TorrentClientConnection
+            try {
+                connection = await runtime.connect(server)
+                assertCurrentConnection()
+            } catch (error) {
+                await this.disposeRuntime(runtime)
+                assertCurrentConnection()
+                this.setSessionState(senderId, EMPTY_SESSION_STATE)
+                throw error
             }
             this.sessions.set(senderId, runtime)
             this.setSessionState(senderId, {
@@ -117,7 +133,7 @@ class BittorrentManager {
                 actions: withTorrentActionAccelerators(runtime.actions),
             })
             return connection
-        })()
+        })
 
         this.pendingConnections.set(senderId, pendingConnect)
         try {
@@ -131,21 +147,19 @@ class BittorrentManager {
 
     async disconnect(sender: WebContents): Promise<void> {
         const senderId = sender.id
-        const pending = this.pendingConnections.get(senderId)
-        if (pending) {
-            await pending.catch(() => undefined)
-        }
-
+        this.pendingConnections.delete(senderId)
         const existing = this.sessions.get(senderId)
-        if (!existing) {
-            this.setSessionState(senderId, EMPTY_SESSION_STATE)
-            return
-        }
-        if (typeof existing.disconnect === "function") {
-            await existing.disconnect()
-        }
         this.sessions.delete(senderId)
         this.setSessionState(senderId, EMPTY_SESSION_STATE)
+        await this.disposeRuntime(existing)
+    }
+
+    private async disposeRuntime(runtime: BittorrentRuntime | undefined) {
+        try {
+            await runtime?.disconnect?.()
+        } catch (error) {
+            logger.warn("Failed to close previous bittorrent session", error)
+        }
     }
 
     async getSnapshot(sender: WebContents, fullUpdate?: boolean) {
@@ -160,14 +174,22 @@ class BittorrentManager {
 
     async uploadTorrent(sender: WebContents, request: BittorrentUploadTorrentRequest) {
         const session = await this.getSession(sender)
+        const source = settings.getAllSettings().autoRemoveTorrents === true && this.canAutoRemoveUploadedTorrent(request)
+            ? await fs.promises.lstat(request.sourcePath).catch(() => undefined)
+            : undefined
         await session.uploadTorrent(request.data, request.filename, request.options)
 
-        if (settings.getAllSettings().autoRemoveTorrents !== true || !this.canAutoRemoveUploadedTorrent(request)) {
+        if (!source?.isFile() || source.size !== request.data.byteLength || settings.getAllSettings().autoRemoveTorrents !== true) {
             return
         }
 
         try {
-            await fs.promises.unlink(request.sourcePath)
+            // A queued upload may refer to older bytes, and a download can
+            // replace its source path while the server is accepting it.
+            const current = await readFileVersion(request.sourcePath, source)
+            if (current?.equals(request.data) && sameFileVersion(source, await fs.promises.lstat(request.sourcePath))) {
+                await fs.promises.unlink(request.sourcePath)
+            }
         } catch (error) {
             if ((error as NodeJS.ErrnoException).code === "ENOENT") {
                 return
@@ -182,6 +204,11 @@ class BittorrentManager {
 
     async invokeAction(sender: WebContents, request: BittorrentInvokeActionRequest) {
         const runtime = await this.getSession(sender)
+        const supported = CONTROL_ACTIONS.has(request.action) || runtime.additionalActions?.includes(request.action)
+            || hasMenuAction(runtime.actions, request.action)
+        if (typeof request.action !== "string" || !supported) {
+            throw new Error("Unsupported bittorrent action")
+        }
         const action = (runtime as unknown as Record<string, unknown>)[request.action]
         if (typeof action !== "function") {
             throw new Error(`Unsupported bittorrent action: ${request.action}`)
@@ -287,6 +314,18 @@ class BittorrentManager {
             throw new Error("Torrent file priorities not supported for this client")
         }
         return runtime.setTorrentFilePriority(request.id, request.fileIndexes, request.priorityId)
+    }
+
+    async renameTorrentEntry(sender: WebContents, request: BittorrentRenameTorrentEntryRequest) {
+        const runtime = await this.getSession(sender)
+        if (!runtime.renameTorrentEntry) throw new Error("File names cannot be changed for this client")
+        if (typeof request?.path !== "string" || !request.path.trim()) throw new Error("Invalid file or folder path")
+        return runtime.renameTorrentEntry({
+            id: this.requireString(request?.id, "torrent id"),
+            path: request.path,
+            name: this.requireString(request?.name, "new name"),
+            index: request.index,
+        })
     }
 
     disconnectWindow(sender: WebContents | null | undefined) {
