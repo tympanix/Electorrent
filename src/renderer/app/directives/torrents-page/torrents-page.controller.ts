@@ -49,6 +49,10 @@ export class TorrentsPageController {
         let reconnect: angular.IPromise<void> | undefined;
         let slowSyncTimer: angular.IPromise<void> | undefined;
         let slowConnectionTimer: angular.IPromise<void> | undefined;
+        // Bumped whenever syncing stops (e.g. when switching servers). Refresh and reconnect callbacks
+        // from an older generation are stale and must not restart the sync loop or report the
+        // current server as lost.
+        let syncGeneration = 0;
         let deferredUploads: Array<{ item: PendingTorrentUploadItem; askUploadOptions: boolean }> = [];
 
         let settings = settingsService.getAllSettings();
@@ -87,11 +91,13 @@ export class TorrentsPageController {
             $scope.uploadAdvancedOptionsKey = meta.isMacOS ? "⌥" : "Ctrl";
         });
 
-        $scope.filters = {
+        const createDefaultFilters = () => ({
             status: "all",
             search: "",
             options: { debounce: 150 },
-        };
+        });
+
+        $scope.filters = createDefaultFilters();
 
         const fuseOptions = {
             tokenize: true,
@@ -210,15 +216,18 @@ export class TorrentsPageController {
         });
 
         $scope.$on("wipe:torrents", () => {
+            stopTimer();
             $scope.connectionLost = false;
+            getSyncConnectionStatus().responseTimes = [];
             setSyncConnectionState("normal");
             deselectAll();
             lastSelected = null;
             clearAll();
             syncDetailsPanel();
-            $scope.filters = {
-                status: "all",
-            };
+            $scope.filters = createDefaultFilters();
+            $scope.torrentLimit = LIMIT;
+            $scope.freeDiskSpace = null;
+            $scope.alternativeSpeedLimitsEnabled = false;
             $notify.enableAll();
         });
 
@@ -415,6 +424,7 @@ export class TorrentsPageController {
         }
 
         function startTimer(fullupdate?: boolean) {
+            const generation = syncGeneration;
             if (reconnect) {
                 $timeout.cancel(reconnect);
             }
@@ -424,10 +434,16 @@ export class TorrentsPageController {
             timeout = $timeout(() => {
                 $scope.update(fullupdate)
                     .then(() => {
+                        if (generation !== syncGeneration) {
+                            return;
+                        }
                         startTimer();
                         $scope.connectionLost = false;
                         setSyncConnectionState("normal");
                     }).catch(() => {
+                        if (generation !== syncGeneration) {
+                            return;
+                        }
                         $notify.alert("Connection lost", "Trying to reconnect");
                         $scope.connectionLost = true;
                         setSyncConnectionState("broken");
@@ -437,19 +453,34 @@ export class TorrentsPageController {
         }
 
         function startReconnect() {
+            const generation = syncGeneration;
+            const isStale = () => generation !== syncGeneration;
             $notify.disableAll();
             reconnect = $timeout(() => {
-                $rootScope.$server?.connect()
+                const server = $rootScope.$server;
+                if (isStale() || !server) {
+                    return;
+                }
+                server.connect()
                     .then(() => {
-                        return $scope.update(true);
-                    }).then(() => {
-                        flushDeferredUploads();
-                        $notify.enableAll();
-                        $notify.ok("Reconnected", "The connection has been reestablished");
-                        $scope.connectionLost = false;
-                        setSyncConnectionState("normal");
-                        startTimer(true);
+                        if (isStale()) {
+                            return;
+                        }
+                        return $scope.update(true).then(() => {
+                            if (isStale()) {
+                                return;
+                            }
+                            flushDeferredUploads();
+                            $notify.enableAll();
+                            $notify.ok("Reconnected", "The connection has been reestablished");
+                            $scope.connectionLost = false;
+                            setSyncConnectionState("normal");
+                            startTimer(true);
+                        });
                     }).catch((err: unknown) => {
+                        if (isStale()) {
+                            return;
+                        }
                         startReconnect();
                         console.error(err);
                     });
@@ -479,8 +510,12 @@ export class TorrentsPageController {
         }
 
         function stopTimer() {
+            syncGeneration += 1;
             if (timeout) {
                 $timeout.cancel(timeout);
+            }
+            if (reconnect) {
+                $timeout.cancel(reconnect);
             }
             cancelSlowSyncTimer();
         }
@@ -977,21 +1012,26 @@ export class TorrentsPageController {
         $scope.update = (fullupdate?: boolean) => {
             const serverId = $rootScope.$server?.id;
             const request = $rootScope.$btclient?.torrents(!!fullupdate);
+            if (!request) {
+                return $q.resolve();
+            }
+            // A response that arrives after switching servers belongs to the previous server.
+            const isStale = () => serverId !== $rootScope.$server?.id;
             const startedAt = window.performance.now();
             const slowThreshold = getSlowSyncThreshold();
             cancelSlowSyncRequestTimer();
             slowSyncTimer = $timeout(() => {
-                if (!$scope.connectionLost && serverId === $rootScope.$server?.id) {
+                if (!$scope.connectionLost && !isStale()) {
                     setSyncConnectionState("slow", undefined, slowThreshold);
                 }
             }, slowThreshold);
 
             return request.then((torrents: any) => {
-                cancelSlowSyncRequestTimer();
-                trackSyncRequestLatency(startedAt, serverId);
-                if (serverId !== $rootScope.$server?.id) {
+                if (isStale()) {
                     return;
                 }
+                cancelSlowSyncRequestTimer();
+                trackSyncRequestLatency(startedAt, serverId);
                 newTorrents(torrents);
                 deleteTorrents(torrents);
                 changeTorrents(torrents);
@@ -1003,11 +1043,16 @@ export class TorrentsPageController {
                 if (Object.prototype.hasOwnProperty.call(torrents, "alternativeSpeedLimitsEnabled")) {
                     $scope.alternativeSpeedLimitsEnabled = torrents.alternativeSpeedLimitsEnabled === true;
                 }
-            }).then(() => {
                 syncDetailsPanel();
                 if (!$scope.arrayTorrents || $scope.arrayTorrents.length === 0) {
                     $scope.renderDone();
                 }
+            }, (err: unknown) => {
+                if (isStale()) {
+                    // The previous server's session was closed while this request was in flight.
+                    return;
+                }
+                return $q.reject(err);
             }).catch((err: unknown) => {
                 cancelSlowSyncTimer();
                 setSyncConnectionState("broken");

@@ -42,6 +42,42 @@ describe("mock multiple servers", function () {
     }
   })
 
+  it("shows the new server's torrents when switching during a slow refresh", async function () {
+    // Regression test for #862: a refresh still in flight for the previous server must not
+    // put the newly selected server into a "connection lost" reconnect loop.
+    const slowRefreshMs = 4000
+    const newServerRefreshMs = 1500
+    await connectServer.call(this, 0)
+    await addMockedTorrent(mockTorrent(0))
+    await expectOnlyTorrent(mockServers[0].torrentName)
+
+    try {
+      await invokeMockAction("setMockedSnapshotDelay", slowRefreshMs)
+      // Wait past one refresh interval so the next (slow) refresh is guaranteed to be in flight.
+      await browser.pause(2500)
+
+      await switchServerFromMenu.call(this, 1)
+      await invokeMockAction("setMockedSnapshotDelay", newServerRefreshMs)
+      await addMockedTorrent(mockTorrent(1))
+      await expectOnlyTorrent(mockServers[1].torrentName)
+
+      // The stale refresh of the previous server settles during this window: the new server must
+      // never be reported as lost, which would put it into a reconnect loop.
+      await expectNeverDuring(
+        connectionLostIsDisplayed,
+        slowRefreshMs + 2 * (2000 + newServerRefreshMs),
+        "show the connection lost overlay for the new server",
+      )
+      await expectOnlyTorrent(mockServers[1].torrentName)
+      assert.equal(await this.app.getTitleBarServerName(), mockServers[1].name)
+    } finally {
+      for (const serverIndex of [1, 0]) {
+        await connectServer.call(this, serverIndex)
+        await invokeMockAction("setMockedSnapshotDelay", 0)
+      }
+    }
+  })
+
   it("uploads launch magnets once across consecutive app invocations", async function () {
     const firstMagnet = "magnet:?xt=urn:btih:0000000000000000000000000000000000000356"
     const secondMagnet = "magnet:?xt=urn:btih:0000000000000000000000000000000000000357"
@@ -102,6 +138,27 @@ async function connectServer(this: Mocha.Context, serverIndex: number) {
   await this.app.connectServerSelection(serverIndex)
   await this.app.torrentsPageIsVisible()
   await eventually(() => this.app.getTitleBarServerName()).equals(mockServers[serverIndex].name)
+}
+
+async function switchServerFromMenu(this: Mocha.Context, serverIndex: number) {
+  await browser.electron.execute((electron, serverId) => {
+    electron.BrowserWindow.getAllWindows()[0]?.webContents.send("menu:action", { type: "connect-server", serverId })
+  }, mockServers[serverIndex].id)
+  await this.app.torrentsPageIsVisible()
+  await eventually(() => this.app.getTitleBarServerName()).equals(mockServers[serverIndex].name)
+}
+
+async function expectNeverDuring(condition: () => Promise<boolean>, durationMs: number, description: string) {
+  const deadline = Date.now() + durationMs
+  while (Date.now() < deadline) {
+    assert.isFalse(await condition(), `expected not to ${description}`)
+    await browser.pause(200)
+  }
+}
+
+async function connectionLostIsDisplayed() {
+  const popup = $("//div[@id='page-torrents']/div[contains(@class, 'popup')][contains(., 'Connection Lost')]")
+  return (await popup.isExisting()) && (await popup.isDisplayed())
 }
 
 function mockTorrent(index: number): MockTorrent {

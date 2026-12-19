@@ -61,6 +61,8 @@ interface MockRuntimeStore {
     files: Map<string, MockTorrentFile[]>
     trackers: Map<string, BittorrentTorrentDetailsTracker[]>
     removedHashes: string[]
+    /** Test hook: artificial latency for snapshot requests, emulating a slow server. */
+    snapshotDelayMs: number
 }
 
 type MockTorrentInput = Partial<MockTorrent> & {
@@ -111,6 +113,7 @@ export class MockBittorrentRuntime implements BittorrentRuntime {
                 files: new Map<string, MockTorrentFile[]>(),
                 trackers: new Map<string, BittorrentTorrentDetailsTracker[]>(),
                 removedHashes: [],
+                snapshotDelayMs: 0,
             }
             MockBittorrentRuntime.stores.set(key, store)
         }
@@ -154,6 +157,11 @@ export class MockBittorrentRuntime implements BittorrentRuntime {
 
     async getSnapshot(fullUpdate?: boolean): Promise<any> {
         this.assertConnected()
+        const delay = this.store!.snapshotDelayMs
+        if (delay > 0) {
+            await new Promise((resolve) => setTimeout(resolve, delay))
+            this.assertConnected()
+        }
         const torrents = Object.fromEntries(this.torrents.entries())
         const removed = this.removedHashes.splice(0)
 
@@ -240,6 +248,11 @@ export class MockBittorrentRuntime implements BittorrentRuntime {
         for (let offset = 0; offset < 100; offset += 1) {
             await this.addMockedTorrent([], this.createGeneratedMockTorrent(firstIndex + offset))
         }
+    }
+
+    async setMockedSnapshotDelay(_hashes: string[], delayMs = 0): Promise<void> {
+        this.assertConnected()
+        this.store!.snapshotDelayMs = Math.max(0, Number(delayMs) || 0)
     }
 
     async clearMockedTorrents(): Promise<void> {
