@@ -2,6 +2,7 @@ import chai from "chai"
 import type { BrowserWindow, Rectangle } from "electron"
 import {
   getWindowBoundsOptions,
+  restoreWindowDisplayState,
   saveWindowState,
   shouldRestoreFullscreen,
   shouldRestoreMaximized,
@@ -78,5 +79,22 @@ describe("window state", function () {
     assertRestoredBounds(stored, bounds)
     assert.isFalse(shouldRestoreMaximized(stored))
     assert.isTrue(shouldRestoreFullscreen(stored))
+  })
+
+  it("restores fullscreen and maximized display state", function () {
+    const calls: string[] = []
+    const window = {
+      maximize: () => calls.push("maximize"),
+      setFullScreen: (flag: boolean) => calls.push(`fullscreen:${flag}`),
+    }
+
+    restoreWindowDisplayState(window, { fullscreen: false, maximized: false })
+    assert.deepEqual(calls, [])
+
+    restoreWindowDisplayState(window, { fullscreen: false, maximized: true })
+    assert.deepEqual(calls, ["maximize"])
+
+    restoreWindowDisplayState(window, { fullscreen: true, maximized: true })
+    assert.deepEqual(calls, ["maximize", "fullscreen:true"])
   })
 })

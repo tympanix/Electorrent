@@ -99,6 +99,10 @@ async function bootstrap() {
     let isQuitting = false
     let rendererLoaded = false
     let startedInBackground = false
+    // Maximize/fullscreen state saved for a window created hidden at login. Restoring it
+    // is deferred until the window is shown, since maximize() and setFullScreen() would
+    // otherwise reveal the hidden window.
+    let pendingWindowDisplayState: unknown = null
     const pendingLaunchPayload = {
         magnets: [] as PendingTorrentUploadLink[],
         torrentFilePaths: [] as string[],
@@ -135,6 +139,11 @@ async function bootstrap() {
             return
         }
 
+        if (pendingWindowDisplayState !== null) {
+            // The window was never shown, so keep the stored state intact
+            return
+        }
+
         windowState.saveWindowState(torrentWindow, settings)
     }
 
@@ -166,6 +175,11 @@ async function bootstrap() {
 
         if (torrentWindow.isMinimized()) {
             torrentWindow.restore()
+        }
+
+        if (pendingWindowDisplayState !== null) {
+            windowState.restoreWindowDisplayState(torrentWindow, pendingWindowDisplayState)
+            pendingWindowDisplayState = null
         }
 
         if (!torrentWindow.isVisible()) {
@@ -207,10 +221,11 @@ async function bootstrap() {
         Object.assign(windowSettings, windowState.getWindowBoundsOptions(storedWindowState))
 
         torrentWindow = new BrowserWindow(windowSettings)
-        if (windowState.shouldRestoreFullscreen(storedWindowState)) {
-            torrentWindow.setFullScreen(true)
-        } else if (windowState.shouldRestoreMaximized(storedWindowState)) {
-            torrentWindow.maximize()
+        if (startInBackground) {
+            pendingWindowDisplayState = storedWindowState
+        } else {
+            pendingWindowDisplayState = null
+            windowState.restoreWindowDisplayState(torrentWindow, storedWindowState)
         }
         rendererLoaded = false
         electorrent.setWindow(torrentWindow)

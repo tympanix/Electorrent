@@ -50,6 +50,18 @@ export function shouldRestoreMaximized(value: unknown): boolean {
     return isObject(value) && value.maximized === true
 }
 
+/**
+ * Restores the saved fullscreen/maximized state. Note that Electron shows a hidden
+ * window when it is maximized or made fullscreen.
+ */
+export function restoreWindowDisplayState(window: Pick<BrowserWindow, 'maximize' | 'setFullScreen'>, value: unknown) {
+    if (shouldRestoreFullscreen(value)) {
+        window.setFullScreen(true)
+    } else if (shouldRestoreMaximized(value)) {
+        window.maximize()
+    }
+}
+
 export function getStoredWindowState(settings: Pick<WindowStateSettings, 'get'>): unknown {
     return settings.get(WINDOW_STATE_KEY)
 }
