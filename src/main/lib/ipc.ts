@@ -7,6 +7,7 @@ import { getAppVersion } from './app-meta'
 import { bittorrentManager } from './bittorrent'
 import { normalizeConnectionError } from './bittorrent/connection-error'
 import * as certificates from './certificates'
+import { isExternalUrl } from './external-url'
 import * as menu from './menu'
 import * as settings from './settings'
 import themes, { getSystemTheme } from './themes'
@@ -152,6 +153,9 @@ export function registerHandlers({ isDebug, forceTitleBarMenu, getWindow, consum
     })
 
     ipcMain.handle(IPC_CHANNELS.shell.openExternal, async function(_event: IpcMainInvokeEvent, { url }) {
+        if (!isExternalUrl(url)) {
+            throw new Error('Unsupported external link')
+        }
         await shell.openExternal(url)
     })
 

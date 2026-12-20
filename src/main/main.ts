@@ -15,6 +15,7 @@ import is from 'electron-is'
 import path from 'path'
 import yargs from 'yargs'
 
+import { isExternalUrl } from '@main/lib/external-url'
 import startup, { configureSystemStartup, shouldStartInBackground } from '@main/lib/startup'
 import type { PendingTorrentUploadLink } from '@shared/ipc-contract'
 
@@ -246,14 +247,6 @@ async function bootstrap() {
         windowWebContents.on('did-finish-load', () => {
             rendererLoaded = true
         })
-        const isExternalUrl = (url: string) => {
-            try {
-                const parsedUrl = new URL(url)
-                return ['http:', 'https:', 'mailto:'].includes(parsedUrl.protocol)
-            } catch {
-                return false
-            }
-        }
         const openInDefaultBrowser = (url: string) => {
             void shell.openExternal(url).catch((error) => {
                 logger.error('Failed to open external URL', { url, error })
