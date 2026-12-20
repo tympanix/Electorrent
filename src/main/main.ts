@@ -3,6 +3,7 @@ import {
     BrowserWindow,
     Menu,
     nativeImage,
+    screen,
     session,
     shell,
     Tray,
@@ -218,7 +219,10 @@ async function bootstrap() {
         }
 
         const storedWindowState = windowState.getStoredWindowState(settings)
-        Object.assign(windowSettings, windowState.getWindowBoundsOptions(storedWindowState))
+        Object.assign(windowSettings, windowState.getWindowBoundsOptions(
+            storedWindowState,
+            screen.getAllDisplays().map((display) => display.workArea),
+        ))
 
         torrentWindow = new BrowserWindow(windowSettings)
         if (startInBackground) {

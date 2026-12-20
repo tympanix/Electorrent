@@ -38,8 +38,36 @@ function getStoredBounds(value: unknown): Partial<Rectangle> {
     return bounds
 }
 
-export function getWindowBoundsOptions(value: unknown): BrowserWindowConstructorOptions {
-    return getStoredBounds(value)
+// How much of the window's top edge must be on a display for the user to grab it.
+const MIN_VISIBLE_TITLE_BAR_WIDTH = 100
+const TITLE_BAR_HEIGHT = 32
+
+function isTitleBarVisible(bounds: Rectangle, workAreas: Rectangle[]) {
+    const titleBarHeight = Math.min(bounds.height, TITLE_BAR_HEIGHT)
+    const requiredWidth = Math.min(bounds.width, MIN_VISIBLE_TITLE_BAR_WIDTH)
+
+    return workAreas.some((area) => {
+        const overlapWidth = Math.min(bounds.x + bounds.width, area.x + area.width) - Math.max(bounds.x, area.x)
+        const overlapHeight = Math.min(bounds.y + titleBarHeight, area.y + area.height) - Math.max(bounds.y, area.y)
+        return overlapWidth >= requiredWidth && overlapHeight > 0
+    })
+}
+
+/**
+ * Returns the stored bounds as window options. When display work areas are given,
+ * the stored position is dropped (letting the OS place the window) if the window's
+ * title bar would not be reachable, e.g. because the display it was on is gone.
+ */
+export function getWindowBoundsOptions(value: unknown, workAreas?: Rectangle[]): BrowserWindowConstructorOptions {
+    const bounds = getStoredBounds(value)
+    const { x, y, width = 0, height = 0 } = bounds
+
+    if (workAreas && x !== undefined && y !== undefined && !isTitleBarVisible({ x, y, width, height }, workAreas)) {
+        delete bounds.x
+        delete bounds.y
+    }
+
+    return bounds
 }
 
 export function shouldRestoreFullscreen(value: unknown): boolean {

@@ -81,6 +81,32 @@ describe("window state", function () {
     assert.isTrue(shouldRestoreFullscreen(stored))
   })
 
+  it("keeps the stored position when the window is on a display", function () {
+    const workAreas = [{ x: 0, y: 0, width: 1920, height: 1080 }, { x: -1280, y: 0, width: 1280, height: 1024 }]
+
+    assert.deepEqual(getWindowBoundsOptions({ x: 120, y: 90, width: 900, height: 650 }, workAreas),
+      { x: 120, y: 90, width: 900, height: 650 })
+    assert.deepEqual(getWindowBoundsOptions({ x: -1100, y: 40, width: 900, height: 650 }, workAreas),
+      { x: -1100, y: 40, width: 900, height: 650 })
+    // Partially off-screen, but enough of the title bar is still reachable.
+    assert.deepEqual(getWindowBoundsOptions({ x: 1700, y: 500, width: 900, height: 650 }, workAreas),
+      { x: 1700, y: 500, width: 900, height: 650 })
+  })
+
+  it("drops the stored position when the window would be off-screen", function () {
+    const workAreas = [{ x: 0, y: 0, width: 1920, height: 1080 }]
+
+    // The secondary display the window was on has been disconnected.
+    assert.deepEqual(getWindowBoundsOptions({ x: -1100, y: 40, width: 900, height: 650 }, workAreas),
+      { width: 900, height: 650 })
+    // Only a sliver of the title bar remains visible.
+    assert.deepEqual(getWindowBoundsOptions({ x: 1880, y: 40, width: 900, height: 650 }, workAreas),
+      { width: 900, height: 650 })
+    // The title bar is above the work area.
+    assert.deepEqual(getWindowBoundsOptions({ x: 100, y: -400, width: 900, height: 650 }, workAreas),
+      { width: 900, height: 650 })
+  })
+
   it("restores fullscreen and maximized display state", function () {
     const calls: string[] = []
     const window = {
