@@ -83,12 +83,23 @@ const DELUGE_TORRENT_DETAIL_FIELDS = [
 ]
 
 const DELUGE_TORRENT_FILES_FIELDS = ["files", "file_progress", "file_priorities"]
+// Deluge 2 uses the libtorrent 0-7 scale: 0 skip, 1-3 low, 4 normal, 5-7 high.
 const DELUGE_FILE_PRIORITIES: readonly BittorrentFilePriority[] = Object.freeze([
     { id: "skip", label: "Skip", value: 0, wanted: false },
-    { id: "normal", label: "Normal", value: 1, wanted: true },
-    { id: "high", label: "High", value: 2, wanted: true },
-    { id: "highest", label: "Highest", value: 5, wanted: true },
+    { id: "low", label: "Low", value: 1, wanted: true },
+    { id: "normal", label: "Normal", value: 4, wanted: true },
+    { id: "high", label: "High", value: 7, wanted: true },
 ])
+// Deluge 1.3: 0 do not download, 1 normal, 2-6 high, 7 highest.
+const LEGACY_DELUGE_FILE_PRIORITIES: readonly BittorrentFilePriority[] = Object.freeze([
+    { id: "skip", label: "Skip", value: 0, wanted: false },
+    { id: "normal", label: "Normal", value: 1, wanted: true },
+    { id: "high", label: "High", value: 5, wanted: true },
+    { id: "highest", label: "Highest", value: 7, wanted: true },
+])
+// Map every raw priority onto the value of the option Deluge itself would display.
+const DELUGE_PRIORITY_GROUPS = [0, 1, 1, 1, 4, 7, 7, 7]
+const LEGACY_DELUGE_PRIORITY_GROUPS = [0, 1, 5, 5, 5, 5, 5, 7]
 
 export class DelugeRuntime implements BittorrentRuntime {
     readonly actions: TorrentActionItem[] = [
@@ -119,6 +130,16 @@ export class DelugeRuntime implements BittorrentRuntime {
 
     private supportsLabels = false
 
+    private legacyPriorityScale = false
+
+    private get filePriorities() {
+        return this.legacyPriorityScale ? LEGACY_DELUGE_FILE_PRIORITIES : DELUGE_FILE_PRIORITIES
+    }
+
+    private get normalFilePriority() {
+        return this.legacyPriorityScale ? 1 : 4
+    }
+
     private downloadLocation: string | null = null
 
     private getUploadOptions(options?: Record<string, any>) {
@@ -131,7 +152,7 @@ export class DelugeRuntime implements BittorrentRuntime {
             : []
         const filePriorities = fileSelection.length > 0
             ? fileSelection.reduce<number[]>((priorities, file) => {
-                priorities[file.index] = file.wanted ? 1 : 0
+                priorities[file.index] = file.wanted ? this.normalFilePriority : 0
                 return priorities
             }, [])
             : undefined
@@ -282,6 +303,7 @@ export class DelugeRuntime implements BittorrentRuntime {
         if (typeof version !== "string" || !version.trim()) {
             throw new Error("Deluge did not return its version")
         }
+        this.legacyPriorityScale = version.trim().startsWith("1.")
 
         try {
             const enabledPlugins = await defer<string[]>((done) => this.rpc("core.get_enabled_plugins", [], done))
@@ -301,7 +323,7 @@ export class DelugeRuntime implements BittorrentRuntime {
                 magnetLinks: Array.isArray(methods) && methods.includes("core.add_torrent_magnet"),
                 labels: this.supportsLabels,
                 uploadFileSelection: true,
-                filePriorities: DELUGE_FILE_PRIORITIES,
+                filePriorities: this.filePriorities,
                 torrentDetails: true,
                 torrentPeers: true,
                 torrentTrackers: true,
@@ -416,14 +438,20 @@ export class DelugeRuntime implements BittorrentRuntime {
         }
     }
 
+    private getTorrentFileStatus(hash: string) {
+        return defer<Record<string, any>>((done) => this.rpc("web.get_torrent_status", [hash, DELUGE_TORRENT_FILES_FIELDS], done))
+    }
+
     async getTorrentFiles(hash: string): Promise<BittorrentTorrentDetailsFile[]> {
-        const details = await defer<Record<string, any>>((done) => this.rpc("web.get_torrent_status", [hash, DELUGE_TORRENT_FILES_FIELDS], done))
+        const details = await this.getTorrentFileStatus(hash)
         const files = Array.isArray(details.files) ? details.files : []
         const fileProgress = Array.isArray(details.file_progress) ? details.file_progress : []
         const filePriorities = Array.isArray(details.file_priorities) ? details.file_priorities : []
+        const groups = this.legacyPriorityScale ? LEGACY_DELUGE_PRIORITY_GROUPS : DELUGE_PRIORITY_GROUPS
 
         return files.map((file: any, index: number) => {
-                const priority = filePriorities[index] != null ? Number(filePriorities[index]) : undefined
+                const rawPriority = filePriorities[index] != null ? Number(filePriorities[index]) : undefined
+                const priority = rawPriority === undefined ? undefined : groups[rawPriority] ?? rawPriority
                 const progressValue = typeof fileProgress[index] === "number"
                     ? fileProgress[index]
                     : (Number(fileProgress[index]) || 0)
@@ -441,12 +469,18 @@ export class DelugeRuntime implements BittorrentRuntime {
     }
 
     async setTorrentFilePriority(hash: string, fileIndexes: number[], priorityId: string): Promise<void> {
-        const priority = DELUGE_FILE_PRIORITIES.find((item) => item.id === priorityId)
+        const priority = this.filePriorities.find((item) => item.id === priorityId)
         if (!priority) throw new Error(`Unsupported Deluge file priority: ${priorityId}`)
         if (!fileIndexes.length) return
 
-        const files = await this.getTorrentFiles(hash)
-        const priorities = files.map((file) => file.priority ?? 1)
+        // Start from the raw priorities so untouched files keep their exact value.
+        const details = await this.getTorrentFileStatus(hash)
+        const files = Array.isArray(details.files) ? details.files : []
+        const rawPriorities = Array.isArray(details.file_priorities) ? details.file_priorities : []
+        const priorities = files.map((_file: unknown, index: number) => {
+            const value = Number(rawPriorities[index])
+            return Number.isInteger(value) ? value : this.normalFilePriority
+        })
         fileIndexes.forEach((index) => {
             if (index >= 0 && index < priorities.length) priorities[index] = priority.value
         })
