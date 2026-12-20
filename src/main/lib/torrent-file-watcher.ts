@@ -48,7 +48,7 @@ export class TorrentFileWatcher {
         }
 
         try {
-            this.watcher = fs.watch(nextDirectory, { recursive: false }, (_eventType, filename) => {
+            const watcher = fs.watch(nextDirectory, { recursive: false }, (_eventType, filename) => {
                 if (typeof filename !== 'string' || !filename.endsWith('.torrent')) {
                     return
                 }
@@ -64,6 +64,20 @@ export class TorrentFileWatcher {
                     void this.processFile(filePath)
                 }, 500))
             })
+            // FSWatcher emits 'error' when the directory goes away (e.g. EPERM on Windows
+            // when it is deleted, or an unmounted network share). Unhandled, that error
+            // is thrown as an uncaught exception in the main process.
+            watcher.on('error', (error) => {
+                if (this.watcher !== watcher) {
+                    return
+                }
+                logger.error('Torrent watch directory became unavailable', {
+                    directory: nextDirectory,
+                    error,
+                })
+                this.stop()
+            })
+            this.watcher = watcher
             this.watchedDirectory = nextDirectory
             logger.info('Watching torrent directory', nextDirectory)
         } catch (error) {
