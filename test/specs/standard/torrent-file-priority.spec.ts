@@ -45,6 +45,9 @@ describe("torrent file priority", function () {
       .satisfies("include at least two file priority dropdowns", (count) => count >= 2, { timeout: 30_000 })
 
     const dropdown = (await getFileDropdowns())[0]
+    // A freshly added file has the client's default priority, which must map onto a listed option.
+    await eventually(() => dropdown.$(".text").getText())
+      .satisfies("show a known priority label", (label) => priorities.some((priority) => priority.label === label))
     const fileIndex = await dropdown.getAttribute("data-file-index")
     if (!fileIndex) throw new Error("File priority dropdown did not expose its file index")
     const priorityCell = await dropdown.parentElement()
