@@ -14,6 +14,15 @@ export interface SanitizableServerAddress {
 
 const SUPPORTED_PROTOCOLS = new Set(["http", "https"])
 
+// URL.port is empty when the port equals the scheme default (e.g. "https://host:443"),
+// so read an explicitly typed port from the authority of the raw input instead.
+function explicitDefaultPort(address: string, schemePrefix = ""): number | undefined {
+    const authority = address.slice(schemePrefix.length).split(/[/?#\\]/, 1)[0]
+    const hostAndPort = authority.slice(authority.lastIndexOf("@") + 1)
+    const portText = /^(?:\[[^\]]*\]|[^:]*):(\d+)$/.exec(hostAndPort)?.[1]
+    return portText ? Number(portText) : undefined
+}
+
 export function parseServerAddressInput(input: unknown, fallbackProtocol = "http"): ParsedServerAddressInput {
     const address = String(input || "").trim()
     const baseProtocol = String(fallbackProtocol || "http").replace(/:$/, "")
@@ -23,13 +32,14 @@ export function parseServerAddressInput(input: unknown, fallbackProtocol = "http
         const parsed = new URL(protocolMatch ? address : `${baseProtocol}://${address}`)
         const parsedProtocol = parsed.protocol.replace(/:$/, "").toLowerCase()
         const protocol = protocolMatch && SUPPORTED_PROTOCOLS.has(parsedProtocol) ? parsedProtocol : undefined
+        const port = parsed.port ? Number(parsed.port) : explicitDefaultPort(address, protocolMatch?.[0])
 
         return {
             hostname: parsed.hostname.replace(/^\[|\]$/g, ""),
             protocol,
-            port: parsed.port ? Number(parsed.port) : undefined,
+            port,
             hasExplicitProtocol: !!protocol,
-            hasExplicitPort: !!parsed.port,
+            hasExplicitPort: port !== undefined,
         }
     } catch (_err) {
         return {
