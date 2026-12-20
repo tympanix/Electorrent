@@ -82,12 +82,36 @@ function load(): PersistedSettings {
     return data
 }
 
+// Write to a temporary file and rename it over the configuration. A crash or
+// power loss mid-write, or two overlapping saves, can then never leave a
+// truncated config.json behind (which would wipe all saved servers).
+function writeConfig(contents: string) {
+    const temporaryPath = `${CONF_PATH}.${process.pid}.${Date.now()}.tmp`
+    try {
+        fs.writeFileSync(temporaryPath, contents)
+        fs.renameSync(temporaryPath, CONF_PATH)
+    } catch (error) {
+        try {
+            fs.rmSync(temporaryPath, { force: true })
+        } catch {
+            // Best effort cleanup; report the original error.
+        }
+        throw error
+    }
+}
+
 function save(callback: (err?: Error | null) => void) {
-    fs.writeFile(CONF_PATH, JSON.stringify(data, null, 4), callback)
+    try {
+        writeConfig(JSON.stringify(data, null, 4))
+    } catch (error) {
+        callback(error as Error)
+        return
+    }
+    callback(null)
 }
 
 function saveSync() {
-    fs.writeFileSync(CONF_PATH, JSON.stringify(data, null, 4))
+    writeConfig(JSON.stringify(data, null, 4))
 }
 
 function copy<T>(object: T): T {
