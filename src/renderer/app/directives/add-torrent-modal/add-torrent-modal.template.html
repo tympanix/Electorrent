@@ -32,6 +32,15 @@
         </form>
     </div>
     <div class="actions">
+        <div
+            class="upload-save-as-default"
+            data-role="upload-save-as-default"
+            ng-if="ctl.canSaveAsDefault()"
+            title="{{ ctl.getSaveAsDefaultTitle() }}">
+            <toggle ng-model="ctl.saveAsDefault" disabled="ctl.isLoading">
+                Save as default
+            </toggle>
+        </div>
         <button type="button" class="ui black button" ng-class="{disabled: ctl.isLoading}" ng-click="ctl.discardCurrentTorrent()">
             Cancel
         </button>

@@ -1,16 +1,31 @@
 import { TorrentUploadOptions } from "@renderer/app/bittorrent/torrentclient";
 import { ModalController } from "@renderer/app/directives/modal/modal.controller";
 import { SavedLocationModalController } from "@renderer/app/directives/saved-location-modal/saved-location-modal.controller";
+import type { SettingsService } from "@renderer/app/services/settings";
 import type { ElectorrentRootScope } from "@renderer/app/types/root-scope";
 import { AddTorrentModalScope } from "./add-torrent-modal.directive";
 import type { BittorrentFileSelection } from "@shared/ipc-contract";
 
 export class AddTorrentModalController {
 
-    static $inject = ["$scope", "$rootScope"]
+    static $inject = ["$scope", "$rootScope", "settingsService", "notificationService"]
 
     static defaultTorrentUploadOptions: TorrentUploadOptions = {
         startTorrent: true,
+    }
+
+    /**
+     * Options that only make sense for the torrent currently being added and
+     * are therefore never carried over into the server's default upload options
+     */
+    static perTorrentUploadOptions: Array<keyof TorrentUploadOptions> = ["renameTorrent", "fileSelection"]
+
+    static toDefaultUploadOptions(options: TorrentUploadOptions): TorrentUploadOptions {
+        const defaults: TorrentUploadOptions = angular.copy(options || {})
+        AddTorrentModalController.perTorrentUploadOptions.forEach((key) => {
+            delete defaults[key]
+        })
+        return defaults
     }
 
     scope: AddTorrentModalScope
@@ -20,13 +35,20 @@ export class AddTorrentModalController {
     uploadOptions: TorrentUploadOptions
     isLoading: boolean
     activeTab: "general" | "files" = "general"
+    saveAsDefault: boolean
     private preserveUploadsOnHide: boolean
     private restoreUploadOptionsOnShow: boolean
 
-    constructor(scope: AddTorrentModalScope, rootScope: ElectorrentRootScope) {
+    constructor(
+        scope: AddTorrentModalScope,
+        rootScope: ElectorrentRootScope,
+        private readonly settingsService: SettingsService,
+        private readonly notificationService: { alert(title: string, message: string): void },
+    ) {
         this.scope = scope
         this.rootScope = rootScope
         this.isLoading = false
+        this.saveAsDefault = false
         this.preserveUploadsOnHide = false
         this.restoreUploadOptionsOnShow = false
         this.uploadOptions = {}
@@ -57,6 +79,7 @@ export class AddTorrentModalController {
             AddTorrentModalController.defaultTorrentUploadOptions,
             configuredOptions || {},
         )
+        this.saveAsDefault = false
         this.activeTab = "general"
     }
 
@@ -116,6 +139,42 @@ export class AddTorrentModalController {
         }
     }
 
+    canSaveAsDefault() {
+        return !!this.rootScope.$server?.id
+    }
+
+    getSaveAsDefaultTitle() {
+        const serverName = this.rootScope.$server?.getDisplayName?.() || "this server"
+        return `Start future torrents added to ${serverName} with these options. Change them anytime here or in Settings → Advanced`
+    }
+
+    /**
+     * Persist the given upload options as the default upload options of the
+     * current server, so they become the initial values of the next dialog
+     */
+    async saveUploadOptionsAsDefault(options: TorrentUploadOptions) {
+        const currentServer = this.rootScope.$server
+        if (!currentServer?.id) {
+            return
+        }
+
+        const server = this.settingsService.getServer(currentServer.id) || currentServer
+        const previousEnabled = server.defaultUploadOptionsEnabled
+        const previousOptions = server.defaultUploadOptions
+
+        server.defaultUploadOptionsEnabled = true
+        server.defaultUploadOptions = AddTorrentModalController.toDefaultUploadOptions(options)
+
+        try {
+            await this.settingsService.saveAllSettings()
+            this.rootScope.$broadcast("new:settings", this.settingsService.getAllSettingsCopy())
+        } catch {
+            server.defaultUploadOptionsEnabled = previousEnabled
+            server.defaultUploadOptions = previousOptions
+            this.notificationService.alert("I/O Error", "Could not save default upload options")
+        }
+    }
+
     getPendingUploadCountLabel() {
         const torrentCount = this.scope.torrents?.length || 0
         return `${torrentCount} ${torrentCount === 1 ? "torrent" : "torrents"} remaining`
@@ -134,10 +193,15 @@ export class AddTorrentModalController {
         try {
             this.isLoading = true
             const torrent = this.getCurrentTorrentUpload()
+            const saveAsDefault = this.saveAsDefault && this.canSaveAsDefault()
+            const uploadOptions = this.uploadOptions
             if (torrent.type === 'file') {
                 await this.performTorrentUpload(torrent.data, torrent.filename, this.uploadOptions, torrent.sourcePath)
             } else {
                 await this.performTorrentURIUpload(torrent.uri, this.uploadOptions)
+            }
+            if (saveAsDefault) {
+                await this.saveUploadOptionsAsDefault(uploadOptions)
             }
             this.scope.torrents.shift()
             if (this.scope.torrents.length === 0) {

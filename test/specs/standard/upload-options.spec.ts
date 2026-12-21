@@ -58,6 +58,40 @@ describe("upload options", function () {
     }
   })
 
+  it("save as default carries options over to the next added torrent", async function () {
+    if (client.features.uploadOptions?.startTorrent !== true) return this.skip()
+
+    const secondTorrentPath = await createTorrentFile(tracker, { fileSize: 1 })
+    let first: e2e.Torrent | undefined
+    let second: e2e.Torrent | undefined
+
+    try {
+      first = await this.app.uploadTorrent({ filename: this.torrentPath, askUploadOptions: true })
+      await this.app.uploadTorrentModalSubmit({ start: false, saveAsDefault: true })
+      await first.waitForExist()
+      await first.waitForState(client.stopLabel, { timeout: 20 * 1000 })
+
+      second = await this.app.uploadTorrent({ filename: secondTorrentPath, askUploadOptions: true })
+      await eventually(() => this.app.isUploadToggleSelected("start-torrent")).equals(false)
+      await eventually(() => this.app.isUploadSaveAsDefaultSelected()).equals(false)
+      await this.app.uploadTorrentModalSubmit()
+      await second.waitForExist()
+      await second.waitForState(client.stopLabel, { timeout: 20 * 1000 })
+    } finally {
+      for (const torrent of [first, second]) {
+        if (torrent && await torrent.isExisting()) {
+          await torrent.delete()
+        }
+      }
+
+      await this.app.openSettings()
+      await this.app.settingsGotoTab("advanced")
+      await this.app.setDefaultUploadOptions({ enabled: false })
+      await this.app.settingsSave()
+      await this.app.torrentsPageIsVisible()
+    }
+  })
+
   it("torrent uploaded with default label option", async function () {
     if (client.features.uploadOptions?.category !== true) return this.skip()
 
