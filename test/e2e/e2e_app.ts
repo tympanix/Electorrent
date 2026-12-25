@@ -247,6 +247,7 @@ export class App {
     downloadSpeedLimit?: number
     uploadSpeedLimit?: number
     disabledFileIndexes?: number[]
+    saveAsDefault?: boolean
   }) {
     const modal = await this.uploadTorrentModalVisible()
     await browser.pause(200)
@@ -317,6 +318,10 @@ export class App {
       }
     }
 
+    if (options?.saveAsDefault !== undefined) {
+      await this.setUploadSaveAsDefault(options.saveAsDefault)
+    }
+
     await browser.pause(250)
     const submitBtn = modal.$("button[type=submit]")
     await submitBtn.waitForDisplayed()
@@ -325,6 +330,31 @@ export class App {
     if (options?.waitForClose !== false) {
       await waitForModalClose(modal, this.timeout)
     }
+  }
+
+  async setUploadSaveAsDefault(enabled: boolean) {
+    const modal = await this.uploadTorrentModalVisible()
+    const container = modal.$("[data-role='upload-save-as-default']")
+    await container.waitForDisplayed()
+    const toggleInput = container.$("input")
+    if (await toggleInput.isSelected() !== enabled) {
+      await toggleInput.click()
+      await eventually(() => toggleInput.isSelected()).equals(enabled, { timeout: 5_000 })
+    }
+  }
+
+  async isUploadSaveAsDefaultSelected() {
+    const modal = await this.uploadTorrentModalVisible()
+    const toggleInput = modal.$("[data-role='upload-save-as-default'] input")
+    await toggleInput.waitForExist()
+    return toggleInput.isSelected()
+  }
+
+  async isUploadToggleSelected(action: string) {
+    const modal = await this.uploadTorrentModalVisible()
+    const toggleInput = modal.$(`div[data-action="${action}"] input`)
+    await toggleInput.waitForExist()
+    return toggleInput.isSelected()
   }
 
   async uploadTorrent({ filename, askUploadOptions, sourcePath }: { filename: string, askUploadOptions?: boolean, sourcePath?: string }) {
