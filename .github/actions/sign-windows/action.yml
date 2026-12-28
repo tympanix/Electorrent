@@ -1,0 +1,96 @@
+name: Sign Windows distribution
+description: >
+  Signs the Squirrel.Windows distribution in dist with SignPath, replacing the unsigned files.
+  Run after `npm run dist`. See docs/code-signing.md.
+
+inputs:
+  api-token:
+    description: API token of the SignPath CI user
+    required: true
+  organization-id:
+    description: SignPath organization ID
+    required: true
+  signing-policy-slug:
+    description: SignPath signing policy, either test-signing or release-signing
+    required: true
+
+# The signed application must end up inside the installer, so two signing requests are needed:
+# first the application binaries, then the installer that is rebuilt from them.
+# Each request waits up to 2.5 hours for manual approval.
+runs:
+  using: composite
+  steps:
+    - name: Collect application binaries
+      id: app
+      shell: bash
+      run: |
+        mkdir -p dist/unsigned-app
+        cp dist/win-unpacked/Electorrent.exe dist/win-unpacked/Electorrent_ExecutionStub.exe dist/unsigned-app/
+        # electron-builder writes the Windows version resource as major.minor.patch.0
+        version="$(node -p "require('./app/package.json').version.split('-')[0]").0"
+        echo "product-version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Upload application binaries
+      id: upload-app
+      uses: actions/upload-artifact@v4
+      with:
+        name: signpath-app
+        path: dist/unsigned-app
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+
+    - name: Sign application binaries
+      uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: ${{ inputs.organization-id }}
+        project-slug: Electorrent
+        signing-policy-slug: ${{ inputs.signing-policy-slug }}
+        artifact-configuration-slug: app
+        github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+        wait-for-completion-timeout-in-seconds: 9000
+        output-artifact-directory: dist/signed-app
+        parameters: |
+          productVersion: ${{ toJSON(steps.app.outputs.product-version) }}
+
+    - name: Rebuild installer from signed application
+      shell: bash
+      env:
+        SIGNED_BINARIES_DIR: dist/signed-app
+      run: |
+        # Squirrel would otherwise create a delta against the unsigned package
+        rm -rf dist/squirrel-windows
+        npx electron-builder --win squirrel --prepackaged dist/win-unpacked --publish never
+        mkdir -p dist/unsigned-installer
+        mv dist/squirrel-windows/*.exe dist/unsigned-installer/
+
+    - name: Upload installer
+      id: upload-installer
+      uses: actions/upload-artifact@v4
+      with:
+        name: signpath-installer
+        path: dist/unsigned-installer
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+
+    - name: Sign installer
+      uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: ${{ inputs.organization-id }}
+        project-slug: Electorrent
+        signing-policy-slug: ${{ inputs.signing-policy-slug }}
+        artifact-configuration-slug: installer
+        github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+        wait-for-completion-timeout-in-seconds: 9000
+        output-artifact-directory: dist/squirrel-windows
+        parameters: |
+          productVersion: ${{ toJSON(steps.app.outputs.product-version) }}
+
+    - name: Verify signatures
+      shell: pwsh
+      env:
+        POLICY: ${{ inputs.signing-policy-slug }}
+      run: ./util/verify-windows-signing.ps1 -Directory dist/squirrel-windows -RequireTrusted:($env:POLICY -eq 'release-signing')
