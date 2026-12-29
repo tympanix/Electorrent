@@ -2,7 +2,7 @@ import chai from "chai"
 import fs from "node:fs"
 import path from "node:path"
 import parseTorrent from "parse-torrent"
-import { $, browser } from "@wdio/globals"
+import { $, $$, browser } from "@wdio/globals"
 import * as e2e from "../../e2e"
 import { eventually } from "../../e2e/eventually"
 import { waitForModalClose, waitForModalOpen } from "../../e2e/modal"
@@ -150,6 +150,44 @@ describe("torrent actions", function () {
       assert.closeTo(contextMenuLocation.visibleMenu.y, contextMenuLocation.parent.y + expectedMenuLocation.y, tolerance)
       assert.equal(contextMenuLocation.focusable, false)
       assert.equal(contextMenuLocation.hasParent, true)
+    } finally {
+      await browser.switchToWindow(parentWindow)
+      await $(torrent.query).click()
+      await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1)
+    }
+  })
+
+  it("shows context submenus without cutting them off", async function () {
+    const { parentWindow } = await torrent.openContextMenu()
+
+    try {
+      const submenuTriggers = await $$("#contextmenu .context.dropdown.item").getElements()
+      if (submenuTriggers.length === 0) {
+        return this.skip()
+      }
+
+      const getWindowSize = () => browser.electron.execute((electron) => {
+        const menu = electron.BrowserWindow.getAllWindows().find((window) => window.getTitle() === "Context Menu")
+        if (!menu) throw new Error("Context menu window is unavailable")
+        return menu.getContentBounds()
+      })
+      // The window starts out tiny and is resized once the menu has been measured
+      const primaryMenuSize = await $("#contextmenu > .ui.menu").getSize()
+      await browser.waitUntil(async () => (await getWindowSize()).height >= primaryMenuSize.height)
+      const windowSize = await getWindowSize()
+
+      for (const trigger of submenuTriggers) {
+        await trigger.moveTo()
+        const submenu = trigger.$(".menu")
+        await submenu.waitForDisplayed()
+
+        const location = await submenu.getLocation()
+        const size = await submenu.getSize()
+        assert.isAtLeast(location.x, 0, "submenu is cut off to the left")
+        assert.isAtLeast(location.y, 0, "submenu is cut off at the top")
+        assert.isAtMost(location.x + size.width, windowSize.width, "submenu is cut off to the right")
+        assert.isAtMost(location.y + size.height, windowSize.height, "submenu is cut off at the bottom")
+      }
     } finally {
       await browser.switchToWindow(parentWindow)
       await $(torrent.query).click()

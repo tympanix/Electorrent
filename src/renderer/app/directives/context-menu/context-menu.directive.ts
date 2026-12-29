@@ -68,20 +68,35 @@ export class ContextMenuDirective implements IDirective {
                         const root = element[0]
                         const primaryMenu = root.querySelector<HTMLElement>(':scope > .ui.menu')
                         const submenus = Array.from(root.querySelectorAll<HTMLElement>('.context.dropdown > .menu'))
-                        const submenuSize = submenus.reduce((size, submenu) => {
-                            const display = submenu.style.display
-                            const visibility = submenu.style.visibility
+                        const primaryWidth = primaryMenu?.scrollWidth || root.scrollWidth
+                        const primaryHeight = primaryMenu?.scrollHeight || root.scrollHeight
+
+                        // Lay out the closed submenus invisibly so that they can be measured
+                        submenus.forEach((submenu) => {
                             submenu.style.visibility = 'hidden'
                             submenu.style.display = 'block'
-                            size.width = Math.max(size.width, submenu.scrollWidth)
-                            size.height = Math.max(size.height, submenu.scrollHeight)
-                            submenu.style.display = display
-                            submenu.style.visibility = visibility
-                            return size
-                        }, { width: 0, height: 0 })
+                        })
+                        const submenuWidth = Math.max(0, ...submenus.map((submenu) => submenu.scrollWidth))
+                        const menuHeight = Math.max(primaryHeight, ...submenus.map((submenu) => submenu.offsetHeight))
+
+                        // Submenus open level with their parent item. Shift them up if they would extend
+                        // below the menu, since anything outside of the menu window is cut off.
+                        const menuBottom = (primaryMenu || root).getBoundingClientRect().top + menuHeight
+                        submenus.forEach((submenu) => {
+                            const overflow = submenu.getBoundingClientRect().bottom - menuBottom
+                            if (overflow > 0) {
+                                const top = parseFloat(getComputedStyle(submenu).top) || 0
+                                submenu.style.setProperty('top', `${top - overflow}px`, 'important')
+                            }
+                        })
+                        submenus.forEach((submenu) => {
+                            submenu.style.visibility = ''
+                            submenu.style.display = ''
+                        })
+
                         void window.contextMenu.resize({
-                            width: Math.ceil((primaryMenu?.scrollWidth || root.scrollWidth) + submenuSize.width + (MENU_WINDOW_MARGIN * 2) + 2),
-                            height: Math.ceil(Math.max(primaryMenu?.scrollHeight || root.scrollHeight, submenuSize.height) + (MENU_WINDOW_MARGIN * 2) + 2),
+                            width: Math.ceil(primaryWidth + submenuWidth + (MENU_WINDOW_MARGIN * 2) + 2),
+                            height: Math.ceil(menuHeight + (MENU_WINDOW_MARGIN * 2) + 2),
                         }).then(({ submenuOnLeft }) => {
                             element.toggleClass('submenu-on-left', submenuOnLeft)
                         })
