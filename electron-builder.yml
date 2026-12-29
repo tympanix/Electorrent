@@ -23,8 +23,12 @@ mac:
         - arm64
 win:
   target: squirrel
+  signtoolOptions:
+    sign: ./util/windows-sign.js
   publish:
     - github
+squirrelWindows:
+  artifactName: electorrent-Setup-${version}.${ext}
 dmg:
   publish:
     - github

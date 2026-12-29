@@ -20,10 +20,19 @@ Electorrent can connect to the following bittorrent clients:
 * [Deluge](https://deluge-torrent.org/)
 
 ## Downloads
-*Please note: I do not own code signing certificates which may results in anti-virus warnings!*
+*Please note: releases are not signed yet, which may result in anti-virus warnings. Signing of Windows releases is being set up, see the [code signing policy](#code-signing-policy).*
 * [Windows](https://electorrent.vercel.app/download/win32) (64 bit only)
 * [MacOS](https://electorrent.vercel.app/download/dmg)
 * [Linux](https://electorrent.vercel.app/download/appimage)
+
+## Code signing policy
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+* Committers and reviewers: [tympanix](https://github.com/tympanix)
+* Approvers: [tympanix](https://github.com/tympanix)
+
+### Privacy policy
+Electorrent connects to the torrent clients you configure. To check for updates it also contacts `electorrent.vercel.app`, sending the application version and platform, and downloads updates from GitHub. This program will not transfer any other information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Features
 - [x] Connects to your favorite torrent client

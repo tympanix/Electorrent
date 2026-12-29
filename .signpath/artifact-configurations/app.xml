@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration, slug: app. Keep in sync with the copy in SignPath. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="productVersion" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="Electorrent" product-version="${productVersion}">
+      <include path="Electorrent.exe" />
+      <include path="Electorrent_ExecutionStub.exe" />
+      <for-each>
+        <authenticode-sign description="Electorrent" description-url="https://github.com/tympanix/Electorrent" />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

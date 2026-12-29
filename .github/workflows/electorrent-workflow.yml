@@ -68,13 +68,59 @@ jobs:
     - name: Run tests
       run: xvfb-run -a -- npm test -- --dist --client "${{ matrix.client }}" --parallel
 
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required to see draft releases
+    outputs:
+      release-tag: ${{ steps.plan.outputs.release-tag }}
+      signing-policy: ${{ steps.plan.outputs.signing-policy }}
+
+    steps:
+    - name: Checkout source code
+      uses: actions/checkout@v4
+    - name: Decide what to release and how to sign it
+      id: plan
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        HAS_SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        RELEASE_SIGNING: ${{ vars.SIGNPATH_RELEASE_SIGNING }}
+      run: |
+        # Release when master has a draft release for the current version
+        release_tag=""
+        if [ "$GITHUB_REF" = "refs/heads/master" ]; then
+          tag="v$(jq -r .version app/package.json)"
+          release_tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq "[.[] | select(.draft and .tag_name == \"$tag\") | .tag_name] | first // \"\"")"
+        fi
+
+        # Releases use the production certificate, all other builds the test certificate.
+        # Forks and Dependabot have no access to the token, so their builds are not signed.
+        signing_policy=""
+        if [ -n "$release_tag" ]; then
+          if [ "$RELEASE_SIGNING" = "true" ]; then signing_policy="release-signing"; fi
+        elif [ "$HAS_SIGNPATH_TOKEN" = "true" ]; then
+          signing_policy="test-signing"
+        fi
+
+        echo "release-tag=$release_tag" | tee -a "$GITHUB_OUTPUT"
+        echo "signing-policy=$signing_policy" | tee -a "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
 
     runs-on: ${{ matrix.os }}
+    permissions:
+      actions: read
+      contents: read
+    # A newer build replaces one that is still waiting for signing approval
+    concurrency:
+      group: build-${{ matrix.os }}-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
     - name: Install apt packages
@@ -87,30 +133,60 @@ jobs:
       with:
         node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
-    - name: Cache npm modules
-      uses: actions/cache@v4
-      with:
-        path: |
-          node_modules
-          */*/node_modules
-        key: ${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
     - name: Install npm dependencies
       run: npm install
     - name: Build distribution
       run: npm run dist
-      if: github.ref != 'refs/heads/master'
       env:
         # electron-builder otherwise skips even explicit ad-hoc signing for pull requests.
         CSC_FOR_PULL_REQUEST: 'true'
+    # macOS is signed by electron-builder, Linux packages are not signed
+    - name: Sign distribution
+      if: runner.os == 'Windows' && needs.plan.outputs.signing-policy != ''
+      uses: ./.github/actions/sign-windows
+      with:
+        api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+        organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        signing-policy-slug: ${{ needs.plan.outputs.signing-policy }}
     - name: Upload distribution
       uses: actions/upload-artifact@v4
-      if: github.event_name == 'pull_request'
       with:
         name: electorrent-dist-${{ runner.os }}
-        path: dist/**
+        path: |
+          dist/latest*.yml
+          dist/*.AppImage
+          dist/*.deb
+          dist/*.rpm
+          dist/*.snap
+          dist/*.dmg
+          dist/*.dmg.blockmap
+          dist/squirrel-windows/*
         if-no-files-found: error
-    - name: Release artifacts
-      if: github.ref == 'refs/heads/master'
-      run: npm run release
+        overwrite: true
+
+  release:
+    needs: [plan, build]
+    if: needs.plan.outputs.release-tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+
+    steps:
+    - name: Download distributions
+      uses: actions/download-artifact@v4
+      with:
+        pattern: electorrent-dist-*
+        path: dist
+    - name: Upload to draft release
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ needs.plan.outputs.release-tag }}
+      run: |
+        if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then
+          echo "::error::Release $TAG is no longer a draft, refusing to replace its files"
+          exit 1
+        fi
+        find dist -type f -print0 | xargs -0 gh release upload "$TAG" --clobber
