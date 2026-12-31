@@ -1,4 +1,7 @@
-sandbox_mode = "danger-full-access"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = true
 
 [mcp_servers.chrome_devtools]
 command = "npx"
